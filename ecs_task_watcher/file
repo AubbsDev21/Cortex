@@ -1,0 +1,15 @@
+backend/
+└── app/
+    ├── main.py        # FastAPI app instance + all route definitions
+    ├── config.py      # env vars via Pydantic BaseSettings
+    ├── watcher.py     # detects ECS task failures via EventBridge
+    ├── logs.py        # fetches CloudWatch logs for a failed task
+    ├── analyzer.py    # sends logs to Bedrock, returns plain English summary
+    ├── incidents.py   # reads and writes incidents to DynamoDB
+    ├── notifier.py    # sends SNS notification when incident is created
+    ├── models/
+    │   ├── incident.py  # Incident, IncidentStatus Pydantic models
+    │   └── events.py    # ECSTaskEvent Pydantic model
+    └── core/
+        ├── logger.py    # StructuredLogger class, reused across all modules
+        └── errors.py    # custom exception classes, reused across all modules
