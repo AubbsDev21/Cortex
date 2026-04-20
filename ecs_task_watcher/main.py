@@ -3,8 +3,9 @@
 import logging
 
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, HTTPException
 from ecs_task_watcher.models.incident import ResolveRequest, IncidentResponse
+from ecs_task_watcher.incidents import get_all_incidents, get_incident, resolve_incident
 
 
 
@@ -44,11 +45,18 @@ def list_incidents(
 
 @app.get("/incidents/{incident_id}", summary="Get incident", description="Returns a single incident with its Bedrock plain English summary")
 def get_one_incident(incident_id: str):
+    incident = get_incident(incident_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
     return get_incident(incident_id)
 
 @app.post("/incidents/{incident_id}/resolve", summary="Resolve incident", description="Marks an incident as resolved")
-def resolve(incident_id: str):
-    return resolve_incident(incident_id)
+def resolve(incident_id: str, body: ResolveRequest):
+     # if resolve fails return a 404
+    result = resolve_incident(incident_id, body)
+    if not result:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return result
 
 @app.get("/services", summary="List watched services", description="Returns all ECS services currently being monitored")
 def list_services():
