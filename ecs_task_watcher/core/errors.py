@@ -19,6 +19,6 @@ class BedrockError(PlatformSentinelError):
     pass
 
 
-class NotificationError(PlatformSentinelError):
+class SNSNotificationError(PlatformSentinelError):
     """raised when an SNS notification fails"""
     pass

@@ -1,17 +1,18 @@
 from pydantic_settings import BaseSettings
+from typing import Optional
 
 class Settings(BaseSettings):
      # AWS
     aws_region: str = "us-east-1"
 
     # DynamoDB
-    dynamodb_table: str
+    dynamodb_table: Optional[str] = None
 
     # SNS
-    sns_topic_arn: str
+    sns_topic_arn: Optional[str] = None
 
     # ECS
-    ecs_cluster: str
+    ecs_cluster: Optional[str] = None
 
     # Bedrock
     bedrock_model_id: str = "anthropic.claude-3-sonnet-20240229-v1:0"

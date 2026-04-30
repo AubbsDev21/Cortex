@@ -2,9 +2,6 @@ from pydantic import BaseModel
 from typing import Optional
 from enum import Enum
 
-class IncidentStatus(str, Enum):
-    OPEN = "open"
-    RESOLVED = "resolved"
 
 #This is the incoming from the CLI service - reslove the reqeust body
 class ResolveRequest(BaseModel):
@@ -17,8 +14,9 @@ class IncidentResponse(BaseModel):
     service_name: str
     task_arn: str
     failure_reason: str
-    bedrock_summary: str
-    status: IncidentStatus = IncidentStatus.OPEN
+    logs: Optional[str] = None
+    bedrock_summary: Optional[str] = None
+    status: str
     created_at: str
     resolved_at: Optional[str] = None
     resolved_by: Optional[str] = None
