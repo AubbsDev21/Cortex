@@ -31,8 +31,8 @@ COPY pyproject.toml poetry.lock ./
 # install dependencies only — no dev dependencies
 RUN poetry install --only=main --no-root
 
-# copy application code
-COPY . .
+# copy application code into the package subdirectory poetry expects
+COPY . ./ecs_task_watcher/
 
 # install the app itself
 RUN poetry install --only=main

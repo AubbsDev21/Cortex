@@ -2,9 +2,9 @@
 name = "platform-sentinel-cli"
 version = "0.1.0"
 description = "CLI microservice for Platform Sentinel"
-authors = ["Your Name <you@example.com>"]
+authors = ["Aubre Body <bodyaubre@gmail.com>"]
 readme = "README.md"
-packages = [{include = "cli"}]
+packages = [{include = "cli", from = ".."}]
 
 [tool.poetry.dependencies]
 python = "^3.11"

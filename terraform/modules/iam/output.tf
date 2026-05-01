@@ -1,3 +1,11 @@
-output "policy_arn" {
-  value = aws_iam_policy.dynamodb_access.arn
+output "dynamodb_policy_arn" {
+  value = aws_iam_policy.dynamodb.arn
+}
+
+output "bedrock_role_arn" {
+  value = aws_iam_role.bedrock_invoke.arn
+}
+
+output "bedrock_role_name" {
+  value = aws_iam_role.bedrock_invoke.name
 }
