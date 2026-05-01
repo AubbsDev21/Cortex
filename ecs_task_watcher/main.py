@@ -14,7 +14,8 @@ logger = Logger(__name__)
 
 
 
-#TODO: Adding Promethues instead of 
+#TODO: Adding Promethues
+# Adding api security HTTP bearer auth
 # ============================================================================
 # Create FastAPI App
 # ============================================================================
