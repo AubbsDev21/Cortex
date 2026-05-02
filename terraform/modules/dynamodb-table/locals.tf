@@ -25,5 +25,6 @@ locals {
     Environment = var.env
     DeployedBy  = local.user_arn
     ManagedBy   = "terraform"
+    user        = "terraform"
   }
 }

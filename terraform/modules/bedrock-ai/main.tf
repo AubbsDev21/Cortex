@@ -4,8 +4,9 @@
 resource "aws_bedrock_guardrail" "this" {
   name        = local.guardrail_name
   description = "Content filtering for Platform Sentinel Bedrock invocations"
+  tags        = var.tags
 
-  blocked_input_messaging  = "This request is not permitted by Platform Sentinel policy."
+  blocked_input_messaging   = "This request is not permitted by Platform Sentinel policy."
   blocked_outputs_messaging = "This response was filtered by Platform Sentinel policy."
 
   content_policy_config {
@@ -129,6 +130,7 @@ resource "aws_cloudwatch_metric_alarm" "invocation_limit" {
 
   alarm_actions = [var.alarm_sns_topic_arn]
   ok_actions    = [var.alarm_sns_topic_arn]
+  tags          = var.tags
 }
 
 # Fires when total tokens processed exceed 20,000 in a 1-minute window
@@ -150,6 +152,7 @@ resource "aws_cloudwatch_metric_alarm" "token_limit" {
 
   alarm_actions = [var.alarm_sns_topic_arn]
   ok_actions    = [var.alarm_sns_topic_arn]
+  tags          = var.tags
 }
 
 

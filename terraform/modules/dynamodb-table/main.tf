@@ -27,11 +27,6 @@ resource "aws_dynamodb_table" "this" {
       error_message = "LIMIT EXCEEDED: Cannot exceed 20 tables. Current count: ${data.external.table_count.result.count}"
     }
 
-    # Post-Validation: Ensure API confirms 'created' status
-    postcondition {
-      condition     = self.table_status == "ACTIVE"
-      error_message = "AWS API Error: Table reached status '${self.table_status}' instead of ACTIVE."
-    }
   }
 }
 

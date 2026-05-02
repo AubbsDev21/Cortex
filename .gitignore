@@ -208,6 +208,8 @@ __marimo__/
 
 # Terraform
 .terraform/
+terraform/modules/api-gateway/lambda/package/
+terraform/modules/api-gateway/lambda/*.zip
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.*
