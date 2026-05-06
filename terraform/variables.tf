@@ -3,6 +3,12 @@ variable "env" {
   default = "dev"
 }
 
+variable "aws_profile" {
+  type        = string
+  description = "AWS CLI profile for local development. Leave null in CI — env vars are used instead."
+  default     = null
+}
+
 variable "table_name" {
   type    = string
   default = "platform-sentinel-incidents"
@@ -78,4 +84,16 @@ variable "throttling_burst_limit" {
   type        = number
   default     = 200
   description = "Max concurrent in-flight requests at the API Gateway stage"
+}
+
+variable "container_image" {
+  type        = string
+  description = "ECR image URI for the Platform Sentinel FastAPI container"
+  default     = "ghcr.io/aubbsdev21/task-watcher:latest"
+}
+
+variable "ghcr_secret_name" {
+  type        = string
+  description = "Secrets Manager secret name holding GHCR credentials (e.g. platform-sentinel/ghcr). Leave empty for ECR."
+  default     = "dev/ghcr"
 }

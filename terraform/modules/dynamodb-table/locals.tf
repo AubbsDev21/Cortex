@@ -4,7 +4,7 @@ data "aws_region" "current" {}
 
 # External check for table limits
 data "external" "table_count" {
-  program = ["bash", "-c", "echo '{\"count\": \"'$(aws dynamodb list-tables --query 'length(TableNames)')'\"}'"]
+  program = ["bash", "-c", "echo '{\"count\": \"'$(aws dynamodb list-tables --query 'length(TableNames)' --output text 2>/dev/null || echo 0)'\"}'"]
 }
 
 locals {

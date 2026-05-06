@@ -57,6 +57,12 @@ variable "ecs_execution_role_name" {
   }
 }
 
+variable "ghcr_secret_name" {
+  type        = string
+  description = "Secrets Manager secret name for GHCR credentials. Leave empty if not using GHCR."
+  default     = ""
+}
+
 variable "tags" {
   type        = map(string)
   description = "Tags applied to all taggable IAM resources. Must include 'env', 'service', and 'user'."

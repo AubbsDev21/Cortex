@@ -138,6 +138,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: tfplan-${{ inputs.environment }}-${{ github.actor }}
+          path: ${{ inputs.working_directory }}
 
       - name: Terraform init
         working-directory: ${{ inputs.working_directory }}
@@ -145,4 +146,4 @@ jobs:
 
       - name: Terraform apply
         working-directory: ${{ inputs.working_directory }}
-        run: terraform apply -auto-approve tfplan-${{ inputs.environment }}-${{ github.actor }}
+        run: terraform apply -auto-approve tfplan

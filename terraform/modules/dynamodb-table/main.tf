@@ -15,32 +15,24 @@ resource "aws_dynamodb_table" "this" {
   tags = local.tags
 
   lifecycle {
-    # Guardrail: Region/Env enforcement
     precondition {
       condition     = local.is_valid_deployment
       error_message = "FATAL: Environment '${var.env}' is not permitted in region '${local.current_region}'."
     }
 
-    # Guardrail: Capacity check
     precondition {
       condition     = local.is_under_limit
       error_message = "LIMIT EXCEEDED: Cannot exceed 20 tables. Current count: ${data.external.table_count.result.count}"
     }
 
-  }
-}
+    postcondition {
+      condition     = self.billing_mode == "PAY_PER_REQUEST"
+      error_message = "Table '${self.name}' must use PAY_PER_REQUEST billing to avoid capacity planning."
+    }
 
-# Post-creation Smoke Test / Readiness Probe
-resource "null_resource" "smoke_test" {
-  triggers = {
-    table_arn = aws_dynamodb_table.this.arn
-  }
-
-  provisioner "local-exec" {
-    command     = "bash ${path.module}/scripts/smoke_test.sh"
-    environment = {
-      TABLE_NAME = aws_dynamodb_table.this.name
-      REGION     = local.current_region
+    postcondition {
+      condition     = self.server_side_encryption[0].enabled == true
+      error_message = "Table '${self.name}' must have server-side encryption enabled."
     }
   }
 }

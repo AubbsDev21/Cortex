@@ -26,5 +26,5 @@ terraform {
 
 provider "aws" {
   region  = var.region
-  profile = "abody-user"
+  profile = var.aws_profile
 }

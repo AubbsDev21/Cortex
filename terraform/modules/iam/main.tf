@@ -21,9 +21,32 @@ resource "aws_iam_role_policy_attachment" "ecs_execution_managed" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+# Grants the execution role access to read the GHCR credentials secret at task launch.
+# Skipped entirely when ghcr_secret_name is empty (ECR path).
+data "aws_secretsmanager_secret" "ghcr" {
+  count = var.ghcr_secret_name != "" ? 1 : 0
+  name  = var.ghcr_secret_name
+}
+
+resource "aws_iam_role_policy" "ecs_execution_ghcr_secret" {
+  count = var.ghcr_secret_name != "" ? 1 : 0
+  name  = "ghcr-secret-read-${var.env}"
+  role  = aws_iam_role.ecs_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "ReadGhcrCredentials"
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = data.aws_secretsmanager_secret.ghcr[0].arn
+    }]
+  })
+}
+
 
 # ============================================================
-# ECS task role — runtime permissions for the FastAPI container
+# ECS task role  runtime permissions for the FastAPI container
 # ============================================================
 resource "aws_iam_role" "ecs_task" {
   name = var.ecs_task_role_name
@@ -135,11 +158,20 @@ resource "aws_iam_role" "bedrock_invoke" {
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { AWS = aws_iam_role.ecs_task.arn }
-      Action    = "sts:AssumeRole"
-    }]
+    Statement = [
+      {
+        # ECS task assumes this role at runtime to invoke the model
+        Effect    = "Allow"
+        Principal = { AWS = aws_iam_role.ecs_task.arn }
+        Action    = "sts:AssumeRole"
+      },
+      {
+        # Terraform caller assumes this role during apply to run the verify script
+        Effect    = "Allow"
+        Principal = { AWS = data.aws_caller_identity.current.arn }
+        Action    = "sts:AssumeRole"
+      }
+    ]
   })
 
   tags = var.tags

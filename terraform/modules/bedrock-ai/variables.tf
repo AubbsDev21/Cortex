@@ -26,3 +26,9 @@ variable "tags" {
     user    = "terraform"
   }
 }
+
+variable "aws_profile" {
+  type        = string
+  description = "AWS CLI profile for local-exec scripts. Null in CI — env vars are used instead."
+  default     = null
+}
