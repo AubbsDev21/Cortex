@@ -62,7 +62,8 @@ resource "aws_ecs_service" "this" {
   task_definition                    = aws_ecs_task_definition.this.arn
   desired_count                      = var.desired_count
   launch_type                        = "FARGATE"
-  health_check_grace_period_seconds  = 30
+  health_check_grace_period_seconds  = 120
+  force_new_deployment = true
 
   network_configuration {
     subnets          = var.subnet_ids

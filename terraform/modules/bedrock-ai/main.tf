@@ -3,7 +3,7 @@
 # ============================================================
 resource "aws_bedrock_guardrail" "this" {
   name        = local.guardrail_name
-  description = "Content filtering for Platform Sentinel Bedrock invocations"
+  description = "Content filtering for Platform Sentinel Bedrock invocations. Budget: 100k tokens/day (~$2.40/month), 100 invocations/day."
   tags        = var.tags
 
   blocked_input_messaging   = "This request is not permitted by Platform Sentinel policy."
@@ -111,14 +111,14 @@ resource "aws_bedrock_guardrail" "this" {
 # CloudWatch alarms — invocation count and token usage limits
 # ============================================================
 
-# Fires when invocations exceed 50 in a 1-minute window
+# Fires when invocations exceed 100 in a 24-hour window
 resource "aws_cloudwatch_metric_alarm" "invocation_limit" {
   alarm_name          = "bedrock-invocation-limit-${var.env}"
-  alarm_description   = "Bedrock model invocations exceeded ${local.max_invocations} in 1 minute"
+  alarm_description   = "Bedrock model invocations exceeded ${local.max_invocations} in 24 hours"
   namespace           = "AWS/Bedrock"
   metric_name         = "Invocations"
   statistic           = "Sum"
-  period              = 60
+  period              = 86400
   evaluation_periods  = 1
   threshold           = local.max_invocations
   comparison_operator = "GreaterThanOrEqualToThreshold"
@@ -133,14 +133,14 @@ resource "aws_cloudwatch_metric_alarm" "invocation_limit" {
   tags          = var.tags
 }
 
-# Fires when total tokens processed exceed 20,000 in a 1-minute window
+# Fires when total tokens processed exceed 100,000 in a 24-hour window (~$0.08/day, ~$2.40/month)
 resource "aws_cloudwatch_metric_alarm" "token_limit" {
   alarm_name          = "bedrock-token-limit-${var.env}"
-  alarm_description   = "Bedrock token usage exceeded ${local.max_tokens} in 1 minute"
+  alarm_description   = "Bedrock token usage exceeded ${local.max_tokens} in 24 hours — ~$2.40/month budget"
   namespace           = "AWS/Bedrock"
   metric_name         = "TotalTokenCount"
   statistic           = "Sum"
-  period              = 60
+  period              = 86400
   evaluation_periods  = 1
   threshold           = local.max_tokens
   comparison_operator = "GreaterThanOrEqualToThreshold"

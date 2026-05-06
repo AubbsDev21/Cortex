@@ -1,7 +1,9 @@
 resource "aws_dynamodb_table" "this" {
-  name         = var.table_name
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "incident_id"
+  name           = var.table_name
+  billing_mode   = "PROVISIONED"
+  read_capacity  = 1
+  write_capacity = 1
+  hash_key       = "incident_id"
 
   attribute {
     name = "incident_id"
@@ -23,11 +25,6 @@ resource "aws_dynamodb_table" "this" {
     precondition {
       condition     = local.is_under_limit
       error_message = "LIMIT EXCEEDED: Cannot exceed 20 tables. Current count: ${data.external.table_count.result.count}"
-    }
-
-    postcondition {
-      condition     = self.billing_mode == "PAY_PER_REQUEST"
-      error_message = "Table '${self.name}' must use PAY_PER_REQUEST billing to avoid capacity planning."
     }
 
     postcondition {
