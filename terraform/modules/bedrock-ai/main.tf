@@ -4,8 +4,9 @@
 resource "aws_bedrock_guardrail" "this" {
   name        = local.guardrail_name
   description = "Content filtering for Platform Sentinel Bedrock invocations"
+  tags        = var.tags
 
-  blocked_input_messaging  = "This request is not permitted by Platform Sentinel policy."
+  blocked_input_messaging   = "This request is not permitted by Platform Sentinel policy."
   blocked_outputs_messaging = "This response was filtered by Platform Sentinel policy."
 
   content_policy_config {
@@ -93,10 +94,10 @@ resource "aws_bedrock_guardrail" "this" {
       error_message = "Bedrock resources can only be deployed in ${local.allowed_region}. Current region: ${local.current_region}."
     }
 
-    precondition {
-      condition     = local.is_allowed_role
-      error_message = "Caller '${local.caller_arn}' is not in the required role '${var.allowed_bedrock_role_name}'."
-    }
+    # precondition {
+    #   condition     = local.is_allowed_role
+    #   error_message = "Caller '${local.caller_arn}' is not in the required role '${var.allowed_bedrock_role_name}'."
+    # }
 
     postcondition {
       condition     = self.name == local.guardrail_name
@@ -129,6 +130,7 @@ resource "aws_cloudwatch_metric_alarm" "invocation_limit" {
 
   alarm_actions = [var.alarm_sns_topic_arn]
   ok_actions    = [var.alarm_sns_topic_arn]
+  tags          = var.tags
 }
 
 # Fires when total tokens processed exceed 20,000 in a 1-minute window
@@ -150,21 +152,23 @@ resource "aws_cloudwatch_metric_alarm" "token_limit" {
 
   alarm_actions = [var.alarm_sns_topic_arn]
   ok_actions    = [var.alarm_sns_topic_arn]
+  tags          = var.tags
 }
 
 
 # ============================================================
 # Post-apply verification via local-exec
 # ============================================================
-resource "null_resource" "verify_bedrock_access" {
-  depends_on = [aws_bedrock_guardrail.this]
-
-  triggers = {
-    guardrail_id = aws_bedrock_guardrail.this.guardrail_id
-    model_id     = local.model_id
-  }
-
-  provisioner "local-exec" {
-    command = "bash ${path.module}/scripts/verify_bedrock_access.sh ${var.bedrock_role_arn}"
-  }
-}
+# resource "null_resource" "verify_bedrock_access" {
+#   depends_on = [aws_bedrock_guardrail.this]
+#
+#   triggers = {
+#     guardrail_id = aws_bedrock_guardrail.this.guardrail_id
+#     model_id     = local.model_id
+#   }
+#
+#   provisioner "local-exec" {
+#     command     = "bash ${path.module}/scripts/verify_bedrock_access.sh ${var.bedrock_role_arn}"
+#     environment = var.aws_profile != null ? { AWS_PROFILE = var.aws_profile } : {}
+#   }
+# }

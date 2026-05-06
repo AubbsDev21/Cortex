@@ -1,0 +1,149 @@
+name: Terraform Plan & Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      working_directory:
+        required: false
+        type: string
+        default: ./terraform
+    secrets:
+      AWS_ACCESS_KEY_ID:
+        required: true
+      AWS_SECRET_ACCESS_KEY:
+        required: true
+
+jobs:
+  terrascan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run terrascan
+        uses: tenable/terrascan-action@main
+        with:
+          iac_type: terraform
+          iac_dir: ${{ inputs.working_directory }}
+          fail_on_violations: true
+
+  plan:
+    needs: terrascan
+    runs-on: ubuntu-latest
+    outputs:
+      plan_file: ${{ steps.plan.outputs.plan_file }}
+    steps:
+      - uses: actions/checkout@v4
+    
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform init
+        id: init
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+          terraform init
+
+      - name: Terraform fmt
+        id: fmt
+        if: steps.init.outcome == 'success'
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+          terraform fmt -check -recursive
+
+      - name: Terraform validate
+        id: validate
+        if: steps.fmt.outcome == 'success'
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+          set -euo pipefail
+          terraform validate
+
+      - name: Terraform plan
+        id: plan
+        if: steps.validate.outcome == 'success'
+        working-directory: ${{ inputs.working_directory }}
+        run: |
+            set -euo pipefail
+            terraform plan -out=tfplan
+            terraform show -json tfplan > tfplan.json
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.actor }}
+          path: | 
+               ${{ inputs.working_directory }}/tfplan
+               ${{ inputs.working_directory }}/tfplan.json
+
+  opa-check:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+
+      - name: Setup OPA
+        uses: open-policy-agent/setup-opa@v2
+        with:
+          version: latest
+
+      - name: Run OPA policy check
+        run: |
+          opa eval \
+            --input tfplan.json \
+            --data policy/ \
+            --format pretty \
+            "data.terraform.deny" | tee opa-results.txt
+          
+          if grep -q '"deny"' opa-results.txt; then
+            echo "OPA policy violations found"
+            exit 1
+          fi
+
+  apply:
+    needs: opa-check
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Download plan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}-${{ github.actor }}
+          path: ${{ inputs.working_directory }}
+
+      - name: Terraform init
+        working-directory: ${{ inputs.working_directory }}
+        run: terraform init
+
+      - name: Terraform apply
+        working-directory: ${{ inputs.working_directory }}
+        run: terraform apply -auto-approve tfplan

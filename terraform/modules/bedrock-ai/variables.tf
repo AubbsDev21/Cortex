@@ -17,3 +17,18 @@ variable "alarm_sns_topic_arn" {
   type        = string
   description = "SNS topic ARN to notify when invocation or token alarms fire"
 }
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags applied to all taggable Bedrock resources. Must include 'env', 'service', and 'user'."
+  default = {
+    service = "platform-sentinel"
+    user    = "terraform"
+  }
+}
+
+variable "aws_profile" {
+  type        = string
+  description = "AWS CLI profile for local-exec scripts. Null in CI — env vars are used instead."
+  default     = null
+}

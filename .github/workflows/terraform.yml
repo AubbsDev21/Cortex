@@ -1,0 +1,26 @@
+name: Terraform Caller Workflow
+
+on:
+  workflow_call:
+  push:
+    
+  #   branches:
+  #     - main
+  #     - develop
+  #   paths:
+  #     - 'terraform/**'
+  # pull_request:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - 'terraform/**'
+
+jobs:
+  plan:
+    uses: ./.github/workflows/reusable/terraform-plan-deploy.yml
+    with:
+      environment: dev
+      working_directory: ./terraform
+    secrets:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
