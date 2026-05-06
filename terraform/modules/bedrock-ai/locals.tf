@@ -14,8 +14,12 @@ locals {
   # Pulled from the data source so it is always the verified, accessible model
   model_id        = data.aws_bedrock_foundation_model.haiku.model_id
   allowed_region  = "us-east-1"
-  max_invocations = 50
-  max_tokens      = 20000
+
+  # Daily budget limits — alarms use a 24-hour window (period = 86400)
+  # Token budget: 100k tokens/day ≈ $0.08/day ≈ $2.40/month (well under $5)
+  # Invocation budget: 100 calls/day is far more than test usage needs
+  max_invocations = 100
+  max_tokens      = 100000
 
   caller_arn     = data.aws_caller_identity.current.arn
   current_region = data.aws_region.current.name

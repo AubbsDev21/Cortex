@@ -1,0 +1,59 @@
+name: Reusable — Python Build
+
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        type: string
+        default: ecs_task_watcher
+    outputs:
+      artifact_name:
+        description: "GitHub artifact name for the built wheel"
+        value: ${{ jobs.build.outputs.artifact_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Cache venv
+        uses: actions/cache@v4
+        with:
+          path: ${{ inputs.working_directory }}/.venv
+          key: venv-${{ runner.os }}-${{ hashFiles(format('{0}/poetry.lock', inputs.working_directory)) }}
+
+      - name: Install dependencies
+        working-directory: ${{ inputs.working_directory }}
+        run: poetry install --no-interaction
+
+      # - name: Run tests
+      #   working-directory: ${{ inputs.working_directory }}
+      #   run: poetry run pytest
+
+      - name: Build wheel
+        working-directory: ${{ inputs.working_directory }}
+        run: poetry build -f wheel
+
+      - name: Set artifact name
+        id: artifact
+        run: echo "name=sentinel-wheel-${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ inputs.working_directory }}/dist/*.whl
+          retention-days: 7

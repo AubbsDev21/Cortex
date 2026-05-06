@@ -17,7 +17,7 @@ on:
 
 jobs:
   plan:
-    uses: ./.github/workflows/reusable/terraform-plan-deploy.yml
+    uses: ./.github/workflows/reusable-terraform-plan-deploy.yml
     with:
       environment: dev
       working_directory: ./terraform
