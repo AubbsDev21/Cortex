@@ -63,6 +63,11 @@ variable "ghcr_secret_name" {
   default     = ""
 }
 
+variable "region" {
+  type    = string
+  default = "us-east-1"
+}
+
 variable "tags" {
   type        = map(string)
   description = "Tags applied to all taggable IAM resources. Must include 'env', 'service', and 'user'."

@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      context: ./ecs_task_watcher
+      dockerfile: Dockerfile
+    image: platform-sentinel:local
+    container_name: platform-sentinel-api
+    ports:
+      - "8081:8080"
+    env_file:
+      - ./ecs_task_watcher/.env
+    volumes:
+      - ${HOME}/.aws:/home/sentinel/.aws:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped

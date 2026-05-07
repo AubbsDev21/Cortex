@@ -41,7 +41,7 @@ def get_incident(incident_id: str):
         logger.info("Fetching incident from DynamoDB", table=TABLE_NAME, incident_id=incident_id)
         response = dynamodb.get_item(
             TableName=TABLE_NAME,
-            Key={"id": {"S": incident_id}}
+            Key={"incident_id": {"S": incident_id}}
         )
         if "Item" not in response:
             logger.warning("Incident not found in DynamoDB", table=TABLE_NAME, incident_id=incident_id)
@@ -61,7 +61,7 @@ def resolve_incident(incident_id: str, body):
         logger.info("Resolving incident in DynamoDB", table=TABLE_NAME, incident_id=incident_id, resolved_by=body.resolved_by)
         dynamodb.update_item(
             TableName=TABLE_NAME,
-            Key={"id": {"S": incident_id}},
+            Key={"incident_id": {"S": incident_id}},
             UpdateExpression="SET #s = :status, resolved_by = :resolved_by, notes = :notes",
             ExpressionAttributeNames={"#s": "status"},
             ExpressionAttributeValues={
@@ -81,7 +81,7 @@ def resolve_incident(incident_id: str, body):
 def create_incident(incident: dict) -> IncidentResponse:
     try:
         logger.info("Creating incident in DynamoDB", 
-                     incident_id=IncidentResponse["id"],
+                     incident_id=incident["id"],
                      service_name=incident["service_name"])
 
         item={

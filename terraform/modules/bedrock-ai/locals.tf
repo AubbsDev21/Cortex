@@ -7,7 +7,7 @@ data "aws_region" "current" {}
 # Confirms the model is accessible in this account and region.
 # Fails at plan time if Bedrock access has not been granted for this model.
 data "aws_bedrock_foundation_model" "haiku" {
-  model_id = "anthropic.claude-haiku-4-5-20251001-v1:0"
+  model_id = "anthropic.claude-3-haiku-20240307-v1:0"
 }
 
 locals {

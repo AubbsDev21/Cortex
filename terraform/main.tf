@@ -19,6 +19,7 @@ module "iam" {
   ecs_task_role_name        = var.ecs_task_role_name
   ecs_execution_role_name   = var.ecs_execution_role_name
   ghcr_secret_name          = var.ghcr_secret_name
+  region                    = var.region
 }
 
 # module "vpc" {
@@ -84,6 +85,18 @@ module "dynamodb" {
   aws_profile = var.aws_profile
 }
 
+module "ec2" {
+  source                = "./modules/ec2"
+  name                  = "platform-sentinel"
+  env                   = var.env
+  tags                  = local.common_tags
+  ssh_cidr              = var.ec2_ssh_cidr
+  instance_profile_name = module.iam.ec2_instance_profile_name
+  ami_id                = var.ec2_ami_id
+
+  depends_on = [module.iam]
+}
+
 # module "api_gateway" {
 #   source                 = "./modules/api-gateway"
 #   name                   = "platform-sentinel"
@@ -142,14 +155,14 @@ module "dynamodb" {
 #   depends_on = [module.alb]
 # }
 
-module "bedrock" {
-  source                    = "./modules/bedrock-ai"
-  env                       = var.env
-  tags                      = local.common_tags
-  allowed_bedrock_role_name = var.allowed_bedrock_role_name
-  bedrock_role_arn          = module.iam.bedrock_role_arn
-  alarm_sns_topic_arn       = module.sns.topic_arn
-  aws_profile               = var.aws_profile
+# module "bedrock" {
+#   source                    = "./modules/bedrock-ai"
+#   env                       = var.env
+#   tags                      = local.common_tags
+#   allowed_bedrock_role_name = var.allowed_bedrock_role_name
+#   bedrock_role_arn          = module.iam.bedrock_role_arn
+#   alarm_sns_topic_arn       = module.sns.topic_arn
+#   aws_profile               = var.aws_profile
 
-  depends_on = [module.iam, module.sns]
-}
+#   depends_on = [module.iam, module.sns]
+# }

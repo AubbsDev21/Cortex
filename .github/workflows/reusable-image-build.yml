@@ -27,7 +27,7 @@ jobs:
 
       - name: Log in to GHCR
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | podman login ghcr.io \
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io \
             --username ${{ github.actor }} \
             --password-stdin
 
@@ -38,12 +38,12 @@ jobs:
 
       - name: Build image
         run: |
-          podman build \
+          docker build \
             --tag ${{ steps.tag.outputs.value }} \
             ${{ inputs.dockerfile_context }}
 
       - name: Save image for Trivy
-        run: podman save ${{ steps.tag.outputs.value }} -o /tmp/image.tar
+        run: docker save ${{ steps.tag.outputs.value }} -o /tmp/image.tar
 
       - name: Trivy vulnerability scan
         uses: aquasecurity/trivy-action@master
@@ -57,6 +57,6 @@ jobs:
       - name: Tag latest and push
         run: |
           LATEST=ghcr.io/${{ github.repository_owner }}/${{ inputs.image_name }}:latest
-          podman tag ${{ steps.tag.outputs.value }} $LATEST
-          podman push ${{ steps.tag.outputs.value }}
-          podman push $LATEST
+          docker tag ${{ steps.tag.outputs.value }} $LATEST
+          docker push ${{ steps.tag.outputs.value }}
+          docker push $LATEST

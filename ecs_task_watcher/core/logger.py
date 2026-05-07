@@ -1,5 +1,6 @@
 import logging
 import json
+import sys
 from datetime import datetime
 
 
@@ -9,19 +10,9 @@ class Logger:
         self.logger.setLevel(logging.INFO)
 
         if not self.logger.handlers:
-            # Console handler
-            console_handler = logging.StreamHandler()
-            console_handler.setFormatter(self._get_formatter())
-            self.logger.addHandler(console_handler)
-
-            file_handler = logging.FileHandler("/var/log/sentinel/app.log")
-            file_handler.setFormatter(self._get_formatter())
-            self.logger.addHandler(file_handler)
-
-            error_handler = logging.FileHandler("/var/log/sentinel/error.log")
-            error_handler.setLevel(logging.ERROR)
-            error_handler.setFormatter(self._get_formatter())
-            self.logger.addHandler(error_handler)
+            handler = logging.StreamHandler(sys.stdout)
+            handler.setFormatter(self._get_formatter())
+            self.logger.addHandler(handler)
 
     def _get_formatter(self):
         class JsonFormatter(logging.Formatter):
