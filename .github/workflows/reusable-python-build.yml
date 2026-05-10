@@ -39,9 +39,9 @@ jobs:
         working-directory: ${{ inputs.working_directory }}
         run: poetry install --no-interaction
 
-      # - name: Run tests
-      #   working-directory: ${{ inputs.working_directory }}
-      #   run: poetry run pytest
+      - name: Run tests
+        working-directory: ${{ inputs.working_directory }}
+        run: poetry run pytest
 
       - name: Build wheel
         working-directory: ${{ inputs.working_directory }}
