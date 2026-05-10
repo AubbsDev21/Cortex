@@ -5,7 +5,7 @@ TRUNCATE_LIMIT = 110
 
 
 def truncate(text: str) -> str:
-    # cuts off text over limit and appends ... to hint theres more
+    # cuts off text over limit and appends to hint theres more
     if len(text) > TRUNCATE_LIMIT:
         return text[:TRUNCATE_LIMIT] + "..."
     return text
