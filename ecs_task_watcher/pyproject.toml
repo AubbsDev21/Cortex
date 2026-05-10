@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "ECS Task Watcher microservice"
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"
-packages = [{include = "ecs_task_watcher"}]
 
 [tool.poetry.dependencies]
 python = "^3.11"
