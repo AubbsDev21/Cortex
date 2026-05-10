@@ -31,9 +31,9 @@ resource "aws_lb" "this" {
   tags               = var.tags
 }
 
-# type=ip required for Fargate (awsvpc network mode)
-resource "aws_lb_target_group" "this" {
-  name        = "${var.name}-${var.env}"
+# Liveness check — is the process up?
+resource "aws_lb_target_group" "health" {
+  name        = "${var.name}-health-${var.env}"
   port        = var.container_port
   protocol    = "HTTP"
   vpc_id      = var.vpc_id
@@ -42,9 +42,32 @@ resource "aws_lb_target_group" "this" {
   health_check {
     path                = "/health"
     protocol            = "HTTP"
+    matcher             = "200"
+    timeout             = 5
+    interval            = 30
     healthy_threshold   = 2
     unhealthy_threshold = 3
-    interval            = 30
+  }
+
+  tags = var.tags
+}
+
+# Readiness check — is the process ready to serve traffic? Listener routes here.
+resource "aws_lb_target_group" "readiness" {
+  name        = "${var.name}-ready-${var.env}"
+  port        = var.container_port
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
+  target_type = "ip"
+
+  health_check {
+    path                = "/ready"
+    protocol            = "HTTP"
+    matcher             = "200"
+    timeout             = 5
+    interval            = 15
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
   }
 
   tags = var.tags
@@ -57,6 +80,6 @@ resource "aws_lb_listener" "http" {
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.this.arn
+    target_group_arn = aws_lb_target_group.readiness.arn
   }
 }

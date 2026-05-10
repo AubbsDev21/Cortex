@@ -32,3 +32,8 @@ variable "ami_id" {
   description = "Packer-built AMI ID. Leave empty to use latest Amazon Linux 2023."
   default     = ""
 }
+
+variable "cluster_name" {
+  type        = string
+  description = "ECS cluster name to register this instance with via /etc/ecs/ecs.config"
+}

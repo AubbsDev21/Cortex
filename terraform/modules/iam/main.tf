@@ -210,26 +210,22 @@ resource "aws_iam_role" "ec2" {
   tags = var.tags
 }
 
-resource "aws_iam_role_policy_attachment" "ec2_dynamodb" {
+resource "aws_iam_role_policy_attachment" "ec2_ecs_instance" {
   role       = aws_iam_role.ec2.name
-  policy_arn = aws_iam_policy.dynamodb.arn
-}
-
-resource "aws_iam_role_policy_attachment" "ec2_sns" {
-  role       = aws_iam_role.ec2.name
-  policy_arn = aws_iam_policy.sns_publish.arn
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role"
 }
 
 resource "aws_iam_role_policy" "ec2_ghcr_secret" {
-  name = "ghcr-secret-read-${var.env}"
-  role = aws_iam_role.ec2.id
+  count = var.ghcr_secret_name != "" ? 1 : 0
+  name  = "ghcr-secret-read-${var.env}"
+  role  = aws_iam_role.ec2.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = "secretsmanager:GetSecretValue"
-      Resource = "arn:aws:secretsmanager:${var.region}:*:secret:${var.ghcr_secret_name}*"
+      Resource = "arn:aws:secretsmanager:${var.region}:${local.account_id}:secret:${var.ghcr_secret_name}*"
     }]
   })
 }

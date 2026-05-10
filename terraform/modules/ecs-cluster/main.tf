@@ -1,7 +1,5 @@
 data "aws_region" "current" {}
 
-# Looks up the Secrets Manager secret by name to get its ARN for repositoryCredentials.
-# count = 0 when registry_secret_name is empty (ECR path — no credentials needed).
 data "aws_secretsmanager_secret" "registry" {
   count = var.registry_secret_name != "" ? 1 : 0
   name  = var.registry_secret_name
@@ -12,7 +10,7 @@ resource "aws_ecs_cluster" "this" {
 
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled"
   }
 
   tags = var.tags
@@ -26,8 +24,8 @@ resource "aws_cloudwatch_log_group" "this" {
 
 resource "aws_ecs_task_definition" "this" {
   family                   = "${var.name}-${var.env}"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
+  requires_compatibilities = ["EC2"]
+  network_mode             = "bridge"
   cpu                      = var.cpu
   memory                   = var.memory
   task_role_arn            = var.task_role_arn
@@ -38,7 +36,8 @@ resource "aws_ecs_task_definition" "this" {
       name      = "${var.name}-${var.env}"
       image     = var.container_image
       essential = true
-      portMappings = [{ containerPort = 8080, protocol = "tcp" }]
+      portMappings = [{ containerPort = 8080, hostPort = var.host_port, protocol = "tcp" }]
+      environment = jsondecode(var.app_env_vars)
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -57,25 +56,12 @@ resource "aws_ecs_task_definition" "this" {
 }
 
 resource "aws_ecs_service" "this" {
-  name                               = "${var.name}-${var.env}"
-  cluster                            = aws_ecs_cluster.this.id
-  task_definition                    = aws_ecs_task_definition.this.arn
-  desired_count                      = var.desired_count
-  launch_type                        = "FARGATE"
-  health_check_grace_period_seconds  = 120
+  name                 = "${var.name}-${var.env}"
+  cluster              = aws_ecs_cluster.this.id
+  task_definition      = aws_ecs_task_definition.this.arn
+  desired_count        = var.desired_count
+  launch_type          = "EC2"
   force_new_deployment = true
-
-  network_configuration {
-    subnets          = var.subnet_ids
-    security_groups  = var.security_group_ids
-    assign_public_ip = true
-  }
-# Automatically registers the tasks private ip in to the ALB target group
-  load_balancer {
-    target_group_arn = var.target_group_arn
-    container_name   = "${var.name}-${var.env}"
-    container_port   = 8080
-  }
 
   tags = var.tags
 }

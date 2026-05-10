@@ -89,6 +89,11 @@ resource "aws_instance" "this" {
   key_name               = aws_key_pair.this.key_name
   iam_instance_profile   = var.instance_profile_name
 
+  user_data = <<-EOF
+    #!/bin/bash
+    echo "ECS_CLUSTER=${var.cluster_name}" >> /etc/ecs/ecs.config
+  EOF
+
   root_block_device {
     volume_type = "gp3"
     volume_size = 8

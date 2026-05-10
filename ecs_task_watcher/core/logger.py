@@ -1,7 +1,7 @@
 import logging
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class Logger:
@@ -19,7 +19,7 @@ class Logger:
             def format(self, record):
                 # base log structure
                 log = {
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                     "level": record.levelname,
                     "module": record.name,
                     "message": record.getMessage()

@@ -98,6 +98,12 @@ variable "ghcr_secret_name" {
   default     = "dev/ghcr"
 }
 
+variable "anthropic_secret_name" {
+  type        = string
+  description = "Secrets Manager secret name for the Anthropic API key (e.g. dev/anthropic)."
+  default     = "dev/anthropic"
+}
+
 variable "ec2_ssh_cidr" {
   type        = string
   description = "Your IP in CIDR for SSH access (e.g. 1.2.3.4/32). Defaults to open — restrict in production."
