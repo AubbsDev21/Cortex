@@ -2,8 +2,9 @@
 name = "ecs-task-watcher"
 version = "0.1.0"
 description = "ECS Task Watcher microservice"
-authors = ["Your Name <you@example.com>"]
+authors = ["Aubre Body <bodyaubre@gmail.com>"]
 readme = "README.md"
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.11"
