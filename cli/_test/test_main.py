@@ -3,7 +3,7 @@ import pytest
 from unittest.mock import MagicMock, patch
 from typer.testing import CliRunner
 
-from cli.main import app
+from sentinel_cli.main import app
 
 runner = CliRunner()
 
@@ -33,7 +33,7 @@ def test_missing_base_url_exits(monkeypatch):
 
 def test_health_success(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.return_value = mock_response({"status": "ok"})
         result = runner.invoke(app, ["health"])
     assert result.exit_code == 0
@@ -42,7 +42,7 @@ def test_health_success(monkeypatch):
 
 def test_health_connection_error(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.side_effect = httpx.RequestError("Connection refused")
         result = runner.invoke(app, ["health"])
     assert result.exit_code == 1
@@ -51,7 +51,7 @@ def test_health_connection_error(monkeypatch):
 
 def test_health_http_error(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         err_resp = MagicMock()
         err_resp.status_code = 503
         mock_client.get.side_effect = httpx.HTTPStatusError(
@@ -78,7 +78,7 @@ INCIDENT_ROW = {
 
 def test_incidents_success(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.return_value = mock_response([INCIDENT_ROW])
         result = runner.invoke(app, ["incidents"])
     assert result.exit_code == 0
@@ -89,7 +89,7 @@ def test_incidents_success(monkeypatch):
 
 def test_incidents_with_filters(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.return_value = mock_response([INCIDENT_ROW])
         result = runner.invoke(app, ["incidents", "--status", "open", "--limit", "5"])
     assert result.exit_code == 0
@@ -100,7 +100,7 @@ def test_incidents_with_filters(monkeypatch):
 
 def test_incidents_connection_error(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.side_effect = httpx.RequestError("timed out")
         result = runner.invoke(app, ["incidents"])
     assert result.exit_code == 1
@@ -124,7 +124,7 @@ INCIDENT_DETAIL = {
 
 def test_inspect_success(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.return_value = mock_response(INCIDENT_DETAIL)
         result = runner.invoke(app, ["inspect", "inc001"])
     assert result.exit_code == 0
@@ -132,7 +132,7 @@ def test_inspect_success(monkeypatch):
 
 def test_inspect_not_found(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.get.return_value = mock_response({}, status_code=404)
         result = runner.invoke(app, ["inspect", "inc999"])
     assert result.exit_code == 1
@@ -152,7 +152,7 @@ RESOLVE_ARGS = [
 
 def test_resolve_success(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.post.return_value = mock_response({"status": "resolved"})
         result = runner.invoke(app, RESOLVE_ARGS)
     assert result.exit_code == 0
@@ -161,7 +161,7 @@ def test_resolve_success(monkeypatch):
 
 def test_resolve_not_found(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.post.return_value = mock_response({}, status_code=404)
         result = runner.invoke(app, RESOLVE_ARGS)
     assert result.exit_code == 1
@@ -170,7 +170,7 @@ def test_resolve_not_found(monkeypatch):
 
 def test_resolve_already_resolved(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.post.return_value = mock_response({}, status_code=409)
         result = runner.invoke(app, RESOLVE_ARGS)
     assert result.exit_code == 1
@@ -191,7 +191,7 @@ TRIGGER_ARGS = [
 
 def test_trigger_success(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.post.return_value = mock_response({"incident_id": "inc001"})
         result = runner.invoke(app, TRIGGER_ARGS)
     assert result.exit_code == 0
@@ -201,7 +201,7 @@ def test_trigger_success(monkeypatch):
 
 def test_trigger_connection_error(monkeypatch):
     monkeypatch.setenv("BASE_URL", "http://localhost:8080")
-    with patch("cli.main.http_client") as mock_client:
+    with patch("sentinel_cli.main.http_client") as mock_client:
         mock_client.post.side_effect = httpx.RequestError("Connection refused")
         result = runner.invoke(app, TRIGGER_ARGS)
     assert result.exit_code == 1

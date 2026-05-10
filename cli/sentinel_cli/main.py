@@ -2,9 +2,9 @@ import os
 import httpx
 import typer
 from rich.console import Console
-from cli.core.logger import logger, http_client, set_log_level
-from cli.core.errors import APIError
-from cli.helper import build_incidents_table, build_incident_panel
+from sentinel_cli.core.logger import logger, http_client, set_log_level
+from sentinel_cli.core.errors import APIError
+from sentinel_cli.helper import build_incidents_table, build_incident_panel
 
 console = Console()
 
