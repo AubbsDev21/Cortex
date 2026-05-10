@@ -6,6 +6,9 @@ on:
       working_directory:
         type: string
         default: ecs_task_watcher
+      build_wheel:
+        type: boolean
+        default: false
     outputs:
       artifact_name:
         description: "GitHub artifact name for the built wheel"
@@ -37,21 +40,24 @@ jobs:
 
       - name: Install dependencies
         working-directory: ${{ inputs.working_directory }}
-        run: poetry install --no-interaction
+        run: poetry install --no-interaction${{ inputs.build_wheel == false && ' --no-root' || '' }}
 
       - name: Run tests
         working-directory: ${{ inputs.working_directory }}
         run: poetry run pytest
 
       - name: Build wheel
+        if: inputs.build_wheel
         working-directory: ${{ inputs.working_directory }}
         run: poetry build -f wheel
 
       - name: Set artifact name
         id: artifact
+        if: inputs.build_wheel
         run: echo "name=sentinel-wheel-${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
       - name: Upload wheel
+        if: inputs.build_wheel
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.artifact.outputs.name }}
