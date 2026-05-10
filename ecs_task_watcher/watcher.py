@@ -3,20 +3,16 @@ import os
 import uuid
 from datetime import datetime
 from ecs_task_watcher.models.watcher import ECSTaskEvent
-from ecs_task_watcher.incidents import create_incident
+from ecs_task_watcher.incidents import create_incident, next_incident_id
 from ecs_task_watcher.notifier import send_notification
-from ecs_task_watcher.config import settings
 from ecs_task_watcher.core.logger import Logger
 from ecs_task_watcher.core.errors import ECSWatcherError
 
-# initialize logger class with current module name for log filtering
+# logger scoped to this module
 logger = Logger(__name__)
 
 
 def process_task_failure(event: ECSTaskEvent):
-    """
-   
-    """
     try:
         #Cleaning up event payload field with empty string service: {service_name} -> service_name
         service_name = event.group.replace("service:", "")
@@ -24,23 +20,23 @@ def process_task_failure(event: ECSTaskEvent):
         logger.info("Processing ECS task failure",
                     task_arn=event.taskArn,
                     service_name=service_name)
-        #Creating Id
-        incident_id = str(uuid.uuid4())
+        # generate sequential incident id e.g. inc011
+        incident_id = next_incident_id()
 
-        # write raw incident to DynamoDB
+        # save incident to dynamodb
         create_incident({
             "id": incident_id,
             "service_name": service_name,
             "task_arn": event.taskArn,
-            "failure_reason": event.stoppedReason,
+            "failure_reason": "",
             "logs": event.logs,
             "bedrock_summary": "",
             "status": "open",
             "created_at": datetime.utcnow().isoformat()
         })
 
-        # init the function send_notification in notifier.py developer via SNS
-        send_notification(incident_id, service_name, event.stoppedReason)
+        # notify developer via sns
+        #send_notification(incident_id, service_name, event.logs)
 
         logger.info("Incident created and notification sent", incident_id=incident_id)
         return incident_id

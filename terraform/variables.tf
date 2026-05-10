@@ -29,7 +29,7 @@ variable "allowed_bedrock_role_name" {
 variable "bedrock_model_arn" {
   type        = string
   description = "Full ARN of the Bedrock foundation model the IAM role is allowed to invoke"
-  default     = "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0"
+  default     = "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0"
 }
 
 variable "alarm_email" {
@@ -96,4 +96,22 @@ variable "ghcr_secret_name" {
   type        = string
   description = "Secrets Manager secret name holding GHCR credentials (e.g. platform-sentinel/ghcr). Leave empty for ECR."
   default     = "dev/ghcr"
+}
+
+variable "anthropic_secret_name" {
+  type        = string
+  description = "Secrets Manager secret name for the Anthropic API key (e.g. dev/anthropic)."
+  default     = "dev/anthropic"
+}
+
+variable "ec2_ssh_cidr" {
+  type        = string
+  description = "Your IP in CIDR for SSH access (e.g. 1.2.3.4/32). Defaults to open — restrict in production."
+  default     = "0.0.0.0/0"
+}
+
+variable "ec2_ami_id" {
+  type        = string
+  description = "Packer-built AMI ID. Leave empty to use latest Amazon Linux 2023."
+  default     = ""
 }

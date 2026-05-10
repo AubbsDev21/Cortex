@@ -192,6 +192,51 @@ resource "aws_iam_role_policy" "bedrock_invoke" {
   policy = data.aws_iam_policy_document.bedrock_invoke.json
 }
 
+# ============================================================
+# EC2 instance role — DynamoDB + SNS for the EC2 deploy
+# ============================================================
+resource "aws_iam_role" "ec2" {
+  name = "platform-sentinel-ec2-${var.env}"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_ecs_instance" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role"
+}
+
+resource "aws_iam_role_policy" "ec2_ghcr_secret" {
+  count = var.ghcr_secret_name != "" ? 1 : 0
+  name  = "ghcr-secret-read-${var.env}"
+  role  = aws_iam_role.ec2.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = "arn:aws:secretsmanager:${var.region}:${local.account_id}:secret:${var.ghcr_secret_name}*"
+    }]
+  })
+}
+
+resource "aws_iam_instance_profile" "ec2" {
+  name = "platform-sentinel-ec2-${var.env}"
+  role = aws_iam_role.ec2.name
+  tags = var.tags
+}
+
+
 # Bedrock deny — hard restrictions on what this role cannot do
 data "aws_iam_policy_document" "bedrock_deny" {
   statement {

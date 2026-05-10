@@ -25,19 +25,20 @@ variable "container_image" {
 
 variable "cpu" {
   type        = number
-  description = "Fargate task vCPU units (256 = 0.25 vCPU)"
+  description = "Task CPU reservation in units (1024 = 1 vCPU). Soft limit on EC2."
   default     = 256
-
-  validation {
-    condition     = contains([256, 512, 1024, 2048, 4096], var.cpu)
-    error_message = "cpu must be a valid Fargate value: 256, 512, 1024, 2048, or 4096."
-  }
 }
 
 variable "memory" {
   type        = number
-  description = "Fargate task memory in MiB"
+  description = "Task memory hard limit in MiB. Must not exceed the EC2 instance's available RAM."
   default     = 512
+}
+
+variable "host_port" {
+  type        = number
+  description = "Host port the container's port 8080 is mapped to on the EC2 instance."
+  default     = 8081
 }
 
 variable "desired_count" {
@@ -56,23 +57,14 @@ variable "execution_role_arn" {
   description = "IAM role ARN used by ECS agent to pull images and write logs"
 }
 
-variable "subnet_ids" {
-  type        = list(string)
-  description = "VPC subnet IDs into which Fargate tasks are placed"
-}
-
-variable "security_group_ids" {
-  type        = list(string)
-  description = "Security group IDs attached to Fargate tasks"
-}
-
-variable "target_group_arn" {
-  type        = string
-  description = "ALB target group ARN to register ECS tasks against"
-}
-
 variable "registry_secret_name" {
   type        = string
   description = "Secrets Manager secret name for non-ECR registry credentials (e.g. platform-sentinel/ghcr). Leave empty to skip."
   default     = ""
+}
+
+variable "app_env_vars" {
+  type        = string
+  description = "JSON-encoded list of ECS environment variable objects ({name, value})."
+  default     = "[]"
 }

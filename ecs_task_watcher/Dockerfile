@@ -57,10 +57,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     # add port settings
     PORT=8080
 
-# install only runtime system dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+# no extra system dependencies needed at runtime
 
 WORKDIR /app
 
@@ -85,12 +82,16 @@ RUN chmod g+s /app
 # switch to non-root user
 USER sentinel
 
-# Health check
+# liveness check — runs continuously to verify the app process is alive
+# uses python stdlib so it works across all container runtimes, no curl needed
 HEALTHCHECK --interval=30s \
             --timeout=10s \
-            --start-period=10s \
+            --start-period=15s \
             --retries=3 \
-    CMD curl -f http://localhost:8080/health || exit 1
+    CMD python -c "import urllib.request, sys; urllib.request.urlopen('http://localhost:8080/health', timeout=5)" || exit 1
+
+# readiness check — configure /ready on the ECS target group or k8s readinessProbe
+# it validates dependencies (dynamodb, anthropic) before the container accepts traffic
 
 # expose port
 EXPOSE 8080
