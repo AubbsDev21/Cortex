@@ -23,6 +23,7 @@ jobs:
     uses: ./.github/workflows/reusable-python-build.yml
     with:
       working_directory: cli
+      build_wheel: true
 
   # image-build:
   #   needs: python-build
