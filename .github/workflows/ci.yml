@@ -3,15 +3,26 @@ name: CI
 on:
   push:
     branches: [main, develop]
+    paths:
+      - 'ecs_task_watcher/**'
+      - 'cli/**'
   pull_request:
     branches: [main]
+    paths:
+      - 'ecs_task_watcher/**'
+      - 'cli/**'
   workflow_dispatch:
 
 jobs:
-  python-build:
+  python-build-backend:
     uses: ./.github/workflows/reusable-python-build.yml
     with:
       working_directory: ecs_task_watcher
+
+  python-build-cli:
+    uses: ./.github/workflows/reusable-python-build.yml
+    with:
+      working_directory: cli
 
   # image-build:
   #   needs: python-build

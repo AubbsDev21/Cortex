@@ -1,23 +1,25 @@
 name: Terraform Caller Workflow
 
 on:
-  workflow_call:
   push:
-    
-  #   branches:
-  #     - main
-  #     - develop
-  #   paths:
-  #     - 'terraform/**'
-  # pull_request:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - 'terraform/**'
+    branches:
+      - main
+      - develop
+    paths:
+      - 'terraform/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+  workflow_dispatch:
 
 jobs:
   plan:
     uses: ./.github/workflows/reusable-terraform-plan-deploy.yml
+    permissions:
+      id-token: write
+      contents: read
     with:
       environment: dev
       working_directory: ./terraform
