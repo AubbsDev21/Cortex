@@ -1,69 +1,59 @@
 import boto3
 import json
 import os
+import anthropic
 from ecs_task_watcher.core.logger import Logger
-from ecs_task_watcher.core.errors import BedrockError
+from ecs_task_watcher.core.errors import AnthropicError
 
-# initialize logger with module name for CloudWatch log filtering
 logger = Logger(__name__)
 
-# initialize AWS clients
-ssm = boto3.client("ssm", region_name=os.getenv("AWS_REGION", "us-east-1"))
-bedrock = boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-1"))
 
-
-def _get_ssm_parameter(name: str) -> str:
-    # local fallback — skip SSM if running locally
-    local_defaults = {
-        "/platform-sentinel/bedrock-model-id": os.getenv("BEDROCK_MODEL_ID", "anthropic.claude-3-sonnet-20240229-v1:0"),
-        "/platform-sentinel/bedrock-max-tokens": os.getenv("BEDROCK_MAX_TOKENS", "512"),
-        "/platform-sentinel/bedrock-prompt": os.getenv("BEDROCK_PROMPT", "You are a platform engineer assistant. Analyze these ECS task failure logs and explain in plain English what went wrong and why. Keep it short and actionable.")
-    }
-
+def _get_api_key() -> str:
+    # local env reads the key directly from the environment
     if os.getenv("ENV", "local") == "local":
-        logger.info("Local env — using default SSM values", parameter=name)
-        return local_defaults.get(name, "")
+        api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+        if not api_key:
+            raise AnthropicError("ANTHROPIC_API_KEY env var not set")
+        # validate format before it ever touches an http header
+        if not api_key.startswith("sk-ant-"):
+            raise AnthropicError("ANTHROPIC_API_KEY format is invalid")
+        return api_key
 
+    # non-local env fetches the key from secrets manager instead of env vars
+    secret_name = os.getenv("ANTHROPIC_SECRET_NAME", "dev/anthropic")
     try:
-        response = ssm.get_parameter(
-            Name=name,
-            WithDecryption=False
-        )
-        return response["Parameter"]["Value"]
+        sm = boto3.client("secretsmanager", region_name=os.getenv("AWS_REGION", "us-east-1"))
+        return json.loads(sm.get_secret_value(SecretId=secret_name)["SecretString"])["api_key"]
     except Exception as e:
-        logger.error("Failed to fetch SSM parameter", parameter=name, error=str(e))
-        raise BedrockError(f"Failed to fetch SSM parameter {name}: {e}")
+        # log the exception type only, not the message, to avoid leaking credentials
+        logger.error("Failed to fetch Anthropic API key", secret=secret_name, error=type(e).__name__)
+        raise AnthropicError("Failed to fetch Anthropic API key")
 
 
 def analyze_logs(logs: str) -> str:
     try:
-        # pull all config from SSM or local defaults
-        model_id = _get_ssm_parameter("/platform-sentinel/bedrock-model-id")
-        max_tokens = int(_get_ssm_parameter("/platform-sentinel/bedrock-max-tokens"))
-        prompt = _get_ssm_parameter("/platform-sentinel/bedrock-prompt")
+        client = anthropic.Anthropic(api_key=_get_api_key())
 
-        logger.info("Sending logs to Bedrock for analysis", model_id=model_id)
+        logger.info("Sending logs to Anthropic for analysis", model=os.getenv("ANTHROPIC_MODEL_ID"))
 
-        response = bedrock.invoke_model(
-            modelId=model_id,
-            body=json.dumps({
-                "anthropic_version": "bedrock-2023-05-31",
-                "max_tokens": max_tokens,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": f"{prompt}\n\nLogs:\n{logs}"
-                    }
-                ]
-            })
+        # build the message with the prompt prefix and the raw logs appended
+        message = client.messages.create(
+            model=os.getenv("ANTHROPIC_MODEL_ID", "claude-haiku-4-5-20251001"),
+            max_tokens=int(os.getenv("ANTHROPIC_MAX_TOKENS", "512")),
+            messages=[{
+                "role": "user",
+                "content": f"{os.getenv('ANTHROPIC_PROMPT', '')}\n\nLogs:\n{logs}"
+            }]
         )
 
-        result = json.loads(response["body"].read())
-        summary = result["content"][0]["text"]
-
-        logger.info("Bedrock analysis complete")
+        # content[0].text is the plain string response from the model
+        summary = message.content[0].text
+        logger.info("Anthropic analysis complete")
         return summary
 
+    except AnthropicError:
+        raise
     except Exception as e:
-        logger.error("Bedrock analysis failed", error=str(e))
-        raise BedrockError(f"Failed to analyze logs: {e}")
+        # log the exception type only, not the message, to avoid leaking credentials in http errors
+        logger.error("Anthropic analysis failed", error=type(e).__name__)
+        raise AnthropicError(f"Failed to analyze logs: {type(e).__name__}")

@@ -184,3 +184,14 @@ variable "region" {
   type        = string
   default     = "us-east-1"
 }
+
+variable "env" {
+  type        = string
+  description = "Deployment environment (dev, staging, prod)"
+}
+
+variable "aws_profile" {
+  type        = string
+  description = "AWS CLI profile for local-exec scripts. Null in CI — env vars are used instead."
+  default     = null
+}

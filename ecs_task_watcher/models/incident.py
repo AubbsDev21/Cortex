@@ -3,18 +3,19 @@ from typing import Optional
 from enum import Enum
 
 
-#This is the incoming from the CLI service - reslove the reqeust body
+# incoming resolve request body from the cli
 class ResolveRequest(BaseModel):
-    resloved_by: str
+    resolved_by: str
+    failure_reason: str
     notes: Optional[str] = None
 
-# What the Service sends back to the CLI
+# what the service sends back to the cli
 class IncidentResponse(BaseModel):
     id: str
     service_name: str
     task_arn: str
-    failure_reason: str
-    logs: Optional[str] = None
+    failure_reason: Optional[str] = None
+    logs: str
     bedrock_summary: Optional[str] = None
     status: str
     created_at: str

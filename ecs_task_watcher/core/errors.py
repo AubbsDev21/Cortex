@@ -19,6 +19,14 @@ class BedrockError(PlatformSentinelError):
     pass
 
 
+class AnthropicError(PlatformSentinelError):
+    """raised when an Anthropic API call fails"""
+    pass
+
+
 class SNSNotificationError(PlatformSentinelError):
     """raised when an SNS notification fails"""
     pass
+
+
+    #######

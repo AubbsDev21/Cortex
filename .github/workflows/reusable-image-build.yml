@@ -1,0 +1,62 @@
+name: Reusable — Image Build & Scan
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        type: string
+        default: task-watcher
+      dockerfile_context:
+        type: string
+        default: ecs_task_watcher
+    outputs:
+      image_tag:
+        description: "Full GHCR image tag pushed (ghcr.io/owner/name:sha-<sha>)"
+        value: ${{ jobs.build.outputs.image_tag }}
+    secrets:
+      GHCR_PAT:
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.tag.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io \
+            --username ${{ github.actor }} \
+            --password-stdin
+
+      - name: Set image tag
+        id: tag
+        run: |
+          echo "value=ghcr.io/${{ github.repository_owner }}/${{ inputs.image_name }}:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build image
+        run: |
+          docker build \
+            --tag ${{ steps.tag.outputs.value }} \
+            ${{ inputs.dockerfile_context }}
+
+      - name: Save image for Trivy
+        run: docker save ${{ steps.tag.outputs.value }} -o /tmp/image.tar
+
+      - name: Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          input: /tmp/image.tar
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Tag latest and push
+        run: |
+          LATEST=ghcr.io/${{ github.repository_owner }}/${{ inputs.image_name }}:latest
+          docker tag ${{ steps.tag.outputs.value }} $LATEST
+          docker push ${{ steps.tag.outputs.value }}
+          docker push $LATEST

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'ecs_task_watcher/**'
+      - 'cli/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ecs_task_watcher/**'
+      - 'cli/**'
+  workflow_dispatch:
+
+jobs:
+  python-build-backend:
+    uses: ./.github/workflows/reusable-python-build.yml
+    with:
+      working_directory: ecs_task_watcher
+
+  python-build-cli:
+    uses: ./.github/workflows/reusable-python-build.yml
+    with:
+      working_directory: cli
+      build_wheel: true
+
+  image-build:
+    needs: python-build-backend
+    uses: ./.github/workflows/reusable-image-build.yml
+    with:
+      image_name: task-watcher
+      dockerfile_context: ecs_task_watcher
+    secrets: inherit
+
+  # ecs-deploy:
+  #   needs: image-build
+  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  #   uses: ./.github/workflows/reusable-ecs-deploy.yml
+  #   with:
+  #     environment: dev
+  #     image_tag: ${{ needs.image-build.outputs.image_tag }}
+  #     cluster: platform-sentinel-dev
+  #     service: platform-sentinel-dev
+  #     container_name: platform-sentinel-dev
+  #     region: us-east-1
+  #     role_arn: ${{ vars.AWS_ROLE_ARN }}
+  #   secrets: inherit
+
+  # terraform:
+  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  #   uses: ./.github/workflows/reusable-terraform-plan-deploy.yml
+  #   with:
+  #     environment: dev
+  #     working_directory: ./terraform
+  #     role_arn: ${{ vars.AWS_ROLE_ARN }}
+  #   secrets: inherit
+
+  # cli-publish:
+  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  #   uses: ./.github/workflows/reusable-python-publish.yml
+  #   with:
+  #     working_directory: cli
+  #   secrets: inherit

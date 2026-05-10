@@ -2,15 +2,13 @@ import boto3
 import os
 from ecs_task_watcher.core.logger import Logger
 from ecs_task_watcher.core.errors import SNSNotificationError
-from ecs_task_watcher.config import settings
-
 logger = Logger(__name__)
 
-region_name = os.environ.get("AWS_REGION", settings.aws_region)
+region_name = os.environ.get("AWS_REGION", "us-east-1")
 client = boto3.client("sns", region_name=region_name)
 
 
-def send_notification(incident_id: str, service_name: str, failure_reason: str):
+def send_notification(incident_id: str, service_name: str, logs: str):
     try:
         topic_arn = os.getenv("SNS_TOPIC_ARN")
 
@@ -26,7 +24,7 @@ def send_notification(incident_id: str, service_name: str, failure_reason: str):
 
             Service:        {service_name}
             Incident ID:    {incident_id}
-            Failure Reason: {failure_reason}
+            Logs:           {logs}
 
             To get the full analysis run:
             sentinel inspect {incident_id}
