@@ -25,13 +25,13 @@ jobs:
       working_directory: cli
       build_wheel: true
 
-  # image-build:
-  #   needs: python-build
-  #   uses: ./.github/workflows/reusable-image-build.yml
-  #   with:
-  #     image_name: task-watcher
-  #     dockerfile_context: ecs_task_watcher
-  #   secrets: inherit
+  image-build:
+    needs: python-build-backend
+    uses: ./.github/workflows/reusable-image-build.yml
+    with:
+      image_name: task-watcher
+      dockerfile_context: ecs_task_watcher
+    secrets: inherit
 
   # ecs-deploy:
   #   needs: image-build
