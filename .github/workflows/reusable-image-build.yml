@@ -14,7 +14,7 @@ on:
         description: "Full GHCR image tag pushed (ghcr.io/owner/name:sha-<sha>)"
         value: ${{ jobs.build.outputs.image_tag }}
     secrets:
-      GHCR_TOKEN:
+      GHCR_PAT:
         required: true
 
 jobs:
@@ -27,7 +27,7 @@ jobs:
 
       - name: Log in to GHCR
         run: |
-          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io \
+          echo "${{ secrets.GHCR_PAT }}" | docker login ghcr.io \
             --username ${{ github.actor }} \
             --password-stdin
 
