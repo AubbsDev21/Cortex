@@ -5,6 +5,7 @@ from rich.console import Console
 from sentinel_cli.core.logger import logger, http_client, set_log_level
 from sentinel_cli.core.errors import APIError
 from sentinel_cli.helper import build_incidents_table, build_incident_panel
+from sentinel_cli import config as cfg
 
 console = Console()
 
@@ -20,20 +21,43 @@ app = typer.Typer(
 )
 
 
-# runs before every command, sets console log level for the session
+# runs before every command — initializes config file and sets log level
 @app.callback()
 def main(
     log_level: str = typer.Option("info", "--log-level", help="Log level: debug, info, none")
 ):
+    cfg.init_config()
     set_log_level(log_level)
 
 
 def _get_base_url() -> str:
-    base_url = os.getenv("BASE_URL")
+    # env var takes precedence so CI/local overrides still work
+    base_url = os.getenv("BASE_URL") or cfg.get_base_url()
     if not base_url:
-        typer.echo("Error: BASE_URL environment variable not set")
+        typer.echo("Error: base_url not set. Run `sentinel configure` or set the BASE_URL env var.")
         raise typer.Exit(1)
     return base_url
+
+
+# ============================================================================
+# Configure
+# ============================================================================
+@app.command()
+def configure(
+    base_url: str = typer.Option(
+        None,
+        "--base-url",
+        prompt="Base URL",
+        prompt_required=True,
+        help="Backend base URL e.g. http://localhost:8080"
+    )
+):
+    """Set the backend base URL saved to ~/.sentinel/config
+
+    Example: sentinel configure --base-url http://my-alb.us-east-1.elb.amazonaws.com
+    """
+    cfg.set_base_url(base_url)
+    typer.echo(f"Config saved: base_url = {base_url}")
 
 
 # ============================================================================

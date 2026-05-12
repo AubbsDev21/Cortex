@@ -35,7 +35,7 @@ variable "bedrock_model_arn" {
 variable "alarm_email" {
   type        = string
   description = "Email address to subscribe for alarm notifications. Leave null to skip."
-  default     = null
+  default     = "bodyaubre@gmail.com"
 }
 
 variable "bedrock_role_name" {
@@ -113,5 +113,5 @@ variable "ec2_ssh_cidr" {
 variable "ec2_ami_id" {
   type        = string
   description = "Packer-built AMI ID. Leave empty to use latest Amazon Linux 2023."
-  default     = ""
+  default     = "ecs-sentinel-hardened-20260508030131"
 }

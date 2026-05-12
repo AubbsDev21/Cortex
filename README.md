@@ -4,7 +4,7 @@
 
 Author: Aubre Body
 
-Platform Sentinel is an internal developer platform (IDP) service that watches for ECS task failures, pulls the logs, sends them to AWS Bedrock for analysis, and delivers a plain-English incident summary to your team via SNS. Engineers get a readable explanation of what failed and why no digging through CloudWatch manually.
+Platform Sentinel is an internal developer platform (IDP) service that speeds up the identification and hypothesis stage of troubleshooting and automatically generates postmortem data covering the full incident lifecycle. It watches for systems failures, pulls the logs, sends them to Claude for analysis and delivers a plain-English incident summary to your team via SNS so engineers get a readable explanation of what failed without digging through CloudWatch manually.
 
 ---
 
@@ -40,13 +40,15 @@ EventBridge Rule ──► POST /events/task-failure
 | Layer | Tool |
 |---|---|
 | Backend | FastAPI + Uvicorn, running in a container |
-| CLI | Typer + httpx, installed via pip/Poetry |
+| CLI | Typer + httpx + Rich, installed via pip/Poetry |
 | Event Bus | AWS EventBridge |
 | Storage | AWS DynamoDB |
 | Notifications | AWS SNS |
-| AI Analysis | AWS Bedrock (Claude 3 Sonnet) |
-| Config | AWS SSM Parameter Store |
+| AI Analysis | Anthropic SDK (Claude Haiku) |
+| Secrets | AWS Secrets Manager |
+| Auth | PyJWT — API Gateway Lambda authorizer |
 | IaC | Terraform |
+| CI/CD | GitHub Actions |
 
 ---
 
@@ -55,10 +57,11 @@ EventBridge Rule ──► POST /events/task-failure
 | Method | Route | What it does |
 |---|---|---|
 | `GET` | `/health` | Health check |
+| `GET` | `/ready` | Readiness check — validates dependencies before accepting traffic |
 | `POST` | `/events/task-failure` | Receives ECS task failure events from EventBridge |
 | `GET` | `/incidents` | List all incidents. Supports `?status=open`, `?service_name=foo`, `?limit=50` |
-| `GET` | `/incidents/{id}` | Get a single incident with its Bedrock summary |
-| `POST` | `/incidents/{id}/resolve` | Mark an incident resolved with notes |
+| `GET` | `/incidents/{id}` | Get a single incident with its AI summary |
+| `POST` | `/incidents/{id}/resolve` | Mark an incident resolved with failure reason and notes |
 | `GET` | `/services` | List all services being watched |
 | `GET` | `/services/{name}/incidents` | All incidents for a specific service |
 
@@ -168,13 +171,38 @@ ENV=local   # skips SSM, uses local defaults for Bedrock config
 
 ### Running with Docker
 
+> **Anthropic API key required.** This service calls the Anthropic API for log analysis. Get your key at [console.anthropic.com](https://console.anthropic.com). Never pass it in plain text in production — mount it as a secret instead.
+
+**Quick local run (env var):**
+
 ```bash
 cd ecs_task_watcher
 docker build -t platform-sentinel .
 docker run -p 8080:8080 \
+  -e ANTHROPIC_API_KEY=sk-ant-... \
   -e AWS_REGION=us-east-1 \
   -e DYNAMODB_TABLE_NAME=platform-sentinel-incidents \
   -e SNS_TOPIC_ARN=arn:aws:sns:... \
+  platform-sentinel
+```
+
+**Recommended — mount as a Docker secret:**
+
+```bash
+# Create the network and secret
+docker network create sentinel-net
+echo "sk-ant-..." | docker secret create anthropic_api_key -
+
+# Run the container
+docker service create \
+  --name task-watcher \
+  --network sentinel-net \
+  --secret anthropic_api_key \
+  -e ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key \
+  -e AWS_REGION=us-east-1 \
+  -e DYNAMODB_TABLE_NAME=platform-sentinel-incidents \
+  -e SNS_TOPIC_ARN=arn:aws:sns:... \
+  -p 8080:8080 \
   platform-sentinel
 ```
 
