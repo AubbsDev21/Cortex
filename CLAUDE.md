@@ -21,6 +21,8 @@ summaries to developers. THis is a MVP not Production ready.
 - boto3 — AWS SDK for DynamoDB, Bedrock, SNS, ECS
 - httpx — HTTP client for the CLI
 - Typer — CLI framework
+- rich — terminal formatting and output for the CLI
+- PyJWT — JWT encoding and decoding for the API Gateway authorizer
 - pytest — testing
 - moto — mock AWS services for local testing
 

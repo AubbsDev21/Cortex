@@ -72,7 +72,8 @@ data "aws_iam_policy_document" "dynamodb" {
       "dynamodb:PutItem",
       "dynamodb:GetItem",
       "dynamodb:UpdateItem",
-      "dynamodb:Query"
+      "dynamodb:Query",
+      "dynamodb:Scan"
     ]
     resources = [var.table_arn]
   }
@@ -107,7 +108,7 @@ resource "aws_iam_policy" "sns_publish" {
   tags        = var.tags
 }
 
-resource "aws_iam_role_policy_attachment" "ecs_task_sns" {
+resource "aw ent" "ecs_task_sns" {
   role       = aws_iam_role.ecs_task.name
   policy_arn = aws_iam_policy.sns_publish.arn
 }

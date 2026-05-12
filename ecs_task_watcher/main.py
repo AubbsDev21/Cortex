@@ -1,9 +1,14 @@
 
 import os
+import time
 import boto3
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 from ecs_task_watcher.models.incident import ResolveRequest, IncidentResponse
 from ecs_task_watcher.incidents import get_all_incidents, get_incident, resolve_incident
 from ecs_task_watcher.watcher import process_task_failure
@@ -12,6 +17,13 @@ from ecs_task_watcher.core.logger import Logger
 
 
 logger = Logger(__name__)
+
+# 10 calls per minute per client IP — not user-configurable
+limiter = Limiter(key_func=get_remote_address)
+
+# per-task-ARN cooldown: 5 minutes between re-processing the same ARN
+_arn_last_seen: dict[str, float] = {}
+_ARN_COOLDOWN = 300  # seconds
 
 
 
@@ -25,6 +37,10 @@ app = FastAPI(
     description="Monitor and notify on ECS task failures",
     version="0.1.0",
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
 
 # ============================================================================
 # Global Exceptions
@@ -87,8 +103,19 @@ def ready():
 
 # receives ecs task failure events from eventbridge and creates an incident
 @app.post("/events/task-failure", summary="Receive events from EventBridge for task failure", description="Receives ECS task state change events from EventBridge. In production this endpoint is triggered automatically by an EventBridge rule when an ECS task fails.")
-def post_logs(event: ECSTaskEvent):
-    logger.info("EventBridge events revcieved", task_arn=event.taskArn)
+@limiter.limit("10/minute")
+def post_logs(request: Request, event: ECSTaskEvent):
+    now = time.monotonic()
+    last = _arn_last_seen.get(event.taskArn)
+    if last is not None and (now - last) < _ARN_COOLDOWN:
+        remaining = int(_ARN_COOLDOWN - (now - last))
+        raise HTTPException(
+            status_code=429,
+            detail={"error": "Task ARN already processed recently", "retry_after_seconds": remaining}
+        )
+    _arn_last_seen[event.taskArn] = now
+
+    logger.info("EventBridge event received", task_arn=event.taskArn)
     incident_id = process_task_failure(event)
     return {"message": "Incident created", "incident_id": incident_id}
 
