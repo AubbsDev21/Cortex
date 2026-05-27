@@ -1,10 +1,10 @@
-# Platform Sentinel
+# Platform Cortex
 
 > **MVP — not production ready.**
 
 Author: Aubre Body
 
-Platform Sentinel is an internal developer platform (IDP) service that speeds up the identification and hypothesis stage of troubleshooting and automatically generates postmortem data covering the full incident lifecycle. It watches for systems failures, pulls the logs, sends them to Claude for analysis and delivers a plain-English incident summary to your team via SNS so engineers get a readable explanation of what failed without digging through CloudWatch manually.
+Platform Cortex is an internal developer platform (IDP) service that speeds up the identification and hypothesis stage of troubleshooting and automatically generates postmortem data covering the full incident lifecycle. It watches for systems failures, pulls the logs, sends them to Claude for analysis and delivers a plain-English incident summary to your team via SNS so engineers get a readable explanation of what failed without digging through CloudWatch manually.
 
 ---
 
@@ -24,7 +24,7 @@ EventBridge Rule ──► POST /events/task-failure
                             └── Bedrock (Claude) analyzes the logs
                                     │
                                     ▼
-                          Developer runs: sentinel inspect <incident-id>
+                          Developer runs: cortex inspect <incident-id>
                           or hits: GET /incidents/<incident-id>
 ```
 
@@ -71,7 +71,7 @@ EventBridge Rule ──► POST /events/task-failure
 
 ```
 ├── cli/
-│   └── main.py              # Typer CLI — sentinel commands
+│   └── main.py              # Typer CLI — cortex commands
 ├── ecs_task_watcher/
 │   ├── main.py              # FastAPI app + all routes
 │   ├── config.py            # Env vars via Pydantic BaseSettings
@@ -102,34 +102,34 @@ EventBridge Rule ──► POST /events/task-failure
 **Requirements:** Python 3.11+, pip
 
 ```bash
-pip install git+https://github.com/AubbsDev21/Platform-sentinel-NGX-CodingChallenge-.git#subdirectory=cli
+pip install git+https://github.com/AubbsDev21/PlatformCortex.git#subdirectory=cli
 ```
 
 Verify it installed:
 
 ```bash
-sentinel --help
+cortex --help
 ```
 
 ### Available commands
 
 ```bash
 # Check if the backend is reachable
-sentinel health
+cortex health
 
 # List incidents (optional filters)
-sentinel incidents
-sentinel incidents --status open
-sentinel incidents --service-name payment-service
+cortex incidents
+cortex incidents --status open
+cortex incidents --service-name payment-service
 
 # Get a single incident with the Bedrock summary
-sentinel inspect <incident-id>
+cortex inspect <incident-id>
 
 # Resolve an incident
-sentinel resolve <incident-id> --resolved-by "your name" --notes "restarted the task"
+cortex resolve <incident-id> --resolved-by "your name" --notes "restarted the task"
 
 # Simulate an ECS task failure (for local testing)
-sentinel trigger \
+cortex trigger \
   --task-arn arn:aws:ecs:us-east-1:123456789:task/abc \
   --group "service:payment-service" \
   --reason "Exit code 1" \
@@ -164,8 +164,8 @@ The API will be at `http://localhost:8080`. Interactive docs at `http://localhos
 
 ```bash
 AWS_REGION=us-east-1
-DYNAMODB_TABLE_NAME=platform-sentinel-incidents
-SNS_TOPIC_ARN=arn:aws:sns:us-east-1:123456789:platform-sentinel-alerts
+DYNAMODB_TABLE_NAME=platform-cortex-incidents
+SNS_TOPIC_ARN=arn:aws:sns:us-east-1:123456789:platform-cortex-alerts
 ENV=local   # skips SSM, uses local defaults for Bedrock config
 ```
 
@@ -177,33 +177,33 @@ ENV=local   # skips SSM, uses local defaults for Bedrock config
 
 ```bash
 cd ecs_task_watcher
-docker build -t platform-sentinel .
+docker build -t platform-cortex .
 docker run -p 8080:8080 \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -e AWS_REGION=us-east-1 \
-  -e DYNAMODB_TABLE_NAME=platform-sentinel-incidents \
+  -e DYNAMODB_TABLE_NAME=platform-cortex-incidents \
   -e SNS_TOPIC_ARN=arn:aws:sns:... \
-  platform-sentinel
+  platform-cortex
 ```
 
 **Recommended — mount as a Docker secret:**
 
 ```bash
 # Create the network and secret
-docker network create sentinel-net
+docker network create cortex-net
 echo "sk-ant-..." | docker secret create anthropic_api_key -
 
 # Run the container
 docker service create \
   --name task-watcher \
-  --network sentinel-net \
+  --network cortex-net \
   --secret anthropic_api_key \
   -e ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key \
   -e AWS_REGION=us-east-1 \
-  -e DYNAMODB_TABLE_NAME=platform-sentinel-incidents \
+  -e DYNAMODB_TABLE_NAME=platform-cortex-incidents \
   -e SNS_TOPIC_ARN=arn:aws:sns:... \
   -p 8080:8080 \
-  platform-sentinel
+  platform-cortex
 ```
 
 ---

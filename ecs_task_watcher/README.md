@@ -22,7 +22,7 @@ This service uses the Anthropic API to analyze logs. **You must supply your own 
 docker run -p 8080:8080 \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -e AWS_REGION=us-east-1 \
-  -e DYNAMODB_TABLE=platform-sentinel-incidents \
+  -e DYNAMODB_TABLE=platform-cortex-incidents \
   ghcr.io/aubbsdev21/task-watcher:latest
 ```
 
@@ -31,7 +31,7 @@ docker run -p 8080:8080 \
 First create the network and the secret:
 
 ```bash
-docker network create sentinel-net
+docker network create cortex-net
 echo "sk-ant-..." | docker secret create anthropic_api_key -
 ```
 
@@ -40,11 +40,11 @@ Then run the container attached to the network with the secret mounted:
 ```bash
 docker service create \
   --name task-watcher \
-  --network sentinel-net \
+  --network cortex-net \
   --secret anthropic_api_key \
   -e ANTHROPIC_API_KEY_FILE=/run/secrets/anthropic_api_key \
   -e AWS_REGION=us-east-1 \
-  -e DYNAMODB_TABLE=platform-sentinel-incidents \
+  -e DYNAMODB_TABLE=platform-cortex-incidents \
   -p 8080:8080 \
   ghcr.io/aubbsdev21/task-watcher:latest
 ```
@@ -62,7 +62,7 @@ The service starts on `http://localhost:8080`.
 | `ANTHROPIC_MAX_TOKENS` | No | `512` | Max tokens in the AI response |
 | `ANTHROPIC_PROMPT` | No | — | System prompt prefix for log analysis |
 | `AWS_REGION` | No | `us-east-1` | AWS region |
-| `DYNAMODB_TABLE` | No | `platform-sentinel-incidents` | DynamoDB table name |
+| `DYNAMODB_TABLE` | No | `platform-cortex-incidents` | DynamoDB table name |
 | `ENV` | No | `local` | Set to anything other than `local` to load the API key from Secrets Manager instead of the env var |
 
 ---
@@ -72,14 +72,14 @@ The service starts on `http://localhost:8080`.
 Requires Python 3.11+
 
 ```bash
-pip install git+https://github.com/AubbsDev21/Platform-sentinel-NGX-CodingChallenge-.git#subdirectory=cli
+pip install git+https://github.com/AubbsDev21/PlatformCortex.git#subdirectory=cli
 ```
 
-On first run the CLI creates `~/.sentinel/config` with `base_url = http://localhost:8080` as the default.
+On first run the CLI creates `~/.cortex/config` with `base_url = http://localhost:8080` as the default.
 To point it at a different backend:
 
 ```bash
-sentinel configure --base-url http://your-alb.us-east-1.elb.amazonaws.com
+cortex configure --base-url http://your-alb.us-east-1.elb.amazonaws.com
 ```
 
 ---
@@ -88,25 +88,25 @@ sentinel configure --base-url http://your-alb.us-east-1.elb.amazonaws.com
 
 ```bash
 # verify the backend is up
-sentinel health
+cortex health
 
 # list incidents
-sentinel incidents
-sentinel incidents --status open
-sentinel incidents --service-name payment-service
-sentinel incidents --limit 20
+cortex incidents
+cortex incidents --status open
+cortex incidents --service-name payment-service
+cortex incidents --limit 20
 
 # inspect a single incident
-sentinel inspect <incident-id>
+cortex inspect <incident-id>
 
 # resolve an incident
-sentinel resolve <incident-id> \
+cortex resolve <incident-id> \
   --failure-reason "OOM kill" \
   --resolved-by "your name" \
   --notes "increased task memory to 2GB"
 
 # simulate an ECS task failure event (local testing)
-sentinel trigger \
+cortex trigger \
   --task-arn arn:aws:ecs:us-east-1:123456789:task/payment-service/abc001 \
   --group "service:payment-service" \
   --reason "Essential container exited" \
