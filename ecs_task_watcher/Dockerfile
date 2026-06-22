@@ -68,11 +68,11 @@ COPY --from=builder /app/pyproject.toml /app/pyproject.toml
 
 # File permissions
 # create a non-root user and group with specific UID/GID
-RUN groupadd --gid 2000 sentinel && \
-    useradd --uid 2000 --gid sentinel --no-create-home --shell /sbin/nologin sentinel
+RUN groupadd --gid 2000 cortex && \
+    useradd --uid 2000 --gid cortex --no-create-home --shell /sbin/nologin cortex
 
 # set file ownership and permissions
-RUN chown -R sentinel:sentinel /app && \
+RUN chown -R cortex:cortex /app && \
     chmod -R 550 /app && \
     chmod -R 550 /app/ecs_task_watcher
 
@@ -80,7 +80,7 @@ RUN chown -R sentinel:sentinel /app && \
 RUN chmod g+s /app
 
 # switch to non-root user
-USER sentinel
+USER cortex
 
 # liveness check — runs continuously to verify the app process is alive
 # uses python stdlib so it works across all container runtimes, no curl needed

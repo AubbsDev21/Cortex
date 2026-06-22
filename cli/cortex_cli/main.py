@@ -2,10 +2,11 @@ import os
 import httpx
 import typer
 from rich.console import Console
-from sentinel_cli.core.logger import logger, http_client, set_log_level
-from sentinel_cli.core.errors import APIError
-from sentinel_cli.helper import build_incidents_table, build_incident_panel
-from sentinel_cli import config as cfg
+from cortex_cli.core.logger import logger, http_client, set_log_level
+from cortex_cli.core.errors import APIError
+from cortex_cli.helper import build_incidents_table, build_incident_panel
+from cortex_cli import config as cfg
+from cortex_cli.auth import has_browser, browser_login, device_login
 
 console = Console()
 
@@ -16,8 +17,8 @@ console = Console()
 # export BASE_URL=http://your-load-balancer-dns-name.us-east-1.elb.amazonaws.com
 ###########################################################
 app = typer.Typer(
-    name="sentinel",
-    help="Platform Sentinel CLI — manage ECS incidents"
+    name="cortex",
+    help="Platform Cortex CLI — manage ECS incidents"
 )
 
 
@@ -34,7 +35,7 @@ def _get_base_url() -> str:
     # env var takes precedence so CI/local overrides still work
     base_url = os.getenv("BASE_URL") or cfg.get_base_url()
     if not base_url:
-        typer.echo("Error: base_url not set. Run `sentinel configure` or set the BASE_URL env var.")
+        typer.echo("Error: base_url not set. Run `cortex configure` or set the BASE_URL env var.")
         raise typer.Exit(1)
     return base_url
 
@@ -52,22 +53,114 @@ def configure(
         help="Backend base URL e.g. http://localhost:8080"
     )
 ):
-    """Set the backend base URL saved to ~/.sentinel/config
+    """Set the backend base URL saved to ~/.cortex/config
 
-    Example: sentinel configure --base-url http://my-alb.us-east-1.elb.amazonaws.com
+    Example: cortex configure --base-url http://my-alb.us-east-1.elb.amazonaws.com
     """
     cfg.set_base_url(base_url)
     typer.echo(f"Config saved: base_url = {base_url}")
 
 
 # ============================================================================
+# Login
+# ============================================================================
+@app.command()
+def login():
+    """Log in to Cortex using your GitHub account.
+ 
+    Automatically detects whether a browser is available.
+    If yes — opens browser and redirects to GitHub (web flow).
+    If no  — shows a code to enter at github.com/login/device (device flow).
+             Works in Codespaces, SSH sessions, OpenStack, and any headless env.
+ 
+    The token is saved to ~/.cortex/config after login.
+ 
+    Example: cortex login
+    """
+    try:
+        base_url = _get_base_url()
+
+        if has_browser():
+            # browser available — web redirect flow
+            # backend handles all GitHub communication
+            token = browser_login(base_url)
+        else:
+            # no browser — device flow
+            # backend handles all GitHub communication
+            token = device_login(base_url)
+
+        # JWT stored in ~/.cortex/config — same for both flows
+        cfg.set_token(token)
+        typer.echo("Logged in successfully. Token saved to ~/.cortex/config")
+        
+ 
+        
+    except typer.Exit:
+        raise
+    except httpx.RequestError as e:
+        raise typer.Exit(1)
+    except Exception as e:
+        raise typer.Exit(1)
+
+
+# ============================================================================
+# Whoami
+# ============================================================================
+@app.command()
+def whoami():
+    """Show the currently logged in user.
+ 
+    Reads the stored token and returns the GitHub identity
+    associated with it.
+ 
+    Example: cortex whoami
+    """
+    try:
+        base_url = _get_base_url()
+        token = cfg.get_token()
+ 
+        if not token:
+            typer.echo("Not logged in. Run `cortex login` first.")
+            raise typer.Exit(1)
+ 
+        response = http_client.get(
+            f"{base_url}/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+ 
+        if response.status_code == 401:
+            typer.echo("Token expired or invalid. Run `cortex login` again.")
+            raise typer.Exit(1)
+ 
+        data = response.json()
+        typer.echo(f"Logged in as: {data.get('github_login')}")
+        typer.echo(f"Email:        {data.get('github_email') or 'not set'}")
+        typer.echo(f"Org:          {data.get('github_org')}")
+ 
+    except typer.Exit:
+        raise
+    except httpx.HTTPStatusError as e:
+        logger.error("http error fetching user", status=e.response.status_code, error=str(e))
+        typer.echo(f"HTTP {e.response.status_code} error fetching user")
+        raise typer.Exit(1)
+    except httpx.RequestError as e:
+        logger.error("connection error fetching user", error=str(e))
+        typer.echo(f"Could not reach the backend: {e}")
+        raise typer.Exit(1)
+    except Exception as e:
+        logger.error("unexpected error fetching user", error=str(e))
+        typer.echo(f"Unexpected error: {e}")
+        raise typer.Exit(1)
+ 
+
+# ============================================================================
 # Health
 # ============================================================================
 @app.command()
 def health():
-    """Check if the Platform Sentinel service is healthy
+    """Check if the Platform Cortex service is healthy
 
-    Example: sentinel health
+    Example: cortex health
     """
     try:
         base_url = _get_base_url()
@@ -104,10 +197,10 @@ def incidents(
     """List all incidents
 
     Examples:
-      sentinel incidents
-      sentinel incidents --status open
-      sentinel incidents --service-name payment-service
-      sentinel incidents --status open --limit 10
+      cortex incidents
+      cortex incidents --status open
+      cortex incidents --service-name payment-service
+      cortex incidents --status open --limit 10
     """
     try:
         base_url = _get_base_url()
@@ -147,7 +240,7 @@ def incidents(
 def inspect(incident_id: str = typer.Argument(..., help="The incident ID to inspect")):
     """Get a single incident by ID
 
-    Example: sentinel inspect inc001
+    Example: cortex inspect inc001
     """
     try:
         base_url = _get_base_url()
@@ -187,7 +280,7 @@ def resolve(
 ):
     """Resolve an incident
 
-    Example: sentinel resolve inc001 --failure-reason "OOM kill due to batch job exceeding heap limit" --resolved-by john.doe --notes "increased task memory to 2GB"
+    Example: cortex resolve inc001 --failure-reason "OOM kill due to batch job exceeding heap limit" --resolved-by john.doe --notes "increased task memory to 2GB"
     """
     try:
         base_url = _get_base_url()
@@ -237,7 +330,7 @@ def trigger(
 ):
     """Simulate an ECS task failure event
 
-    Example: sentinel trigger --task-arn arn:aws:ecs:us-east-1:123456789:task/payment-service/abc001 --group service:payment-service --reason "Essential container exited" --logs "FATAL: OutOfMemoryError"
+    Example: cortex trigger --task-arn arn:aws:ecs:us-east-1:123456789:task/payment-service/abc001 --group service:payment-service --reason "Essential container exited" --logs "FATAL: OutOfMemoryError"
     """
     try:
         base_url = _get_base_url()
