@@ -4,8 +4,8 @@ import json
 import httpx
 from datetime import datetime, timezone
 
-LOG_PATH = os.path.expanduser("~/.sentinel/error.log")
-APP_LOG_PATH = os.path.expanduser("~/.sentinel/sentinel.log")
+LOG_PATH = os.path.expanduser("~/.cortex/error.log")
+APP_LOG_PATH = os.path.expanduser("~/.cortex/cortex.log")
 
 
 class JsonFormatter(logging.Formatter):
@@ -31,13 +31,15 @@ class _Logger:
             self.logger.addHandler(ch)
             # ensure the log directory exists before FileHandler tries to create the file
             os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
-            # file handler, all levels written to ~/.sentinel/sentinel.log
+            # file handler, all levels written to ~/.cortex/cortex.log
             af = logging.FileHandler(APP_LOG_PATH)
+            os.chmod(APP_LOG_PATH, 0o640)
             af.setLevel(logging.DEBUG)
             af.setFormatter(JsonFormatter())
             self.logger.addHandler(af)
-            # file handler, errors only written to ~/.sentinel/error.log
+            # file handler, errors only written to ~/.cortex/error.log
             fh = logging.FileHandler(LOG_PATH)
+            os.chmod(LOG_PATH, 0o644)
             fh.setLevel(logging.ERROR)
             fh.setFormatter(JsonFormatter())
             self.logger.addHandler(fh)
@@ -54,7 +56,7 @@ class _Logger:
 
 
 # module level logger used by httpx hooks and main.py
-logger = _Logger("sentinel.cli")
+logger = _Logger("cortex.cli")
 
 
 def set_log_level(level: str) -> None:

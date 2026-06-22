@@ -1,86 +1,124 @@
-backend/
-└── app/
-    ├── main.py        # FastAPI app instance + all route definitions
-    ├── config.py      # env vars via Pydantic BaseSettings
-    ├── watcher.py     # detects ECS task failures via EventBridge
-    ├── logs.py        # fetches CloudWatch logs for a failed task
-    ├── analyzer.py    # sends logs to Bedrock, returns plain English summary
-    ├── incidents.py   # reads and writes incidents to DynamoDB
-    ├── notifier.py    # sends SNS notification when incident is created
-    ├── models/
-    │   ├── incident.py  # Incident, IncidentStatus Pydantic models
-    │   └── events.py    # ECSTaskEvent Pydantic model
-    └── core/
-        ├── logger.py    # StructuredLogger class, reused across all modules
-        └── errors.py    # custom exception classes, reused across all modules
-
-
-
-
-
-aws dynamodb create-table \
-    --table-name platform-sentinel-incidents \
-    --attribute-definitions AttributeName=id,AttributeType=S \
-    --key-schema AttributeName=id,KeyType=HASH \
-    --billing-mode PAY_PER_REQUEST \
-    --region us-east-1
-
-aws sqs send-message \
-  --queue-url https://sqs.us-east-1.amazonaws.com/123456789/platform-sentinel-queue \
-  --message-body '{
-    "taskArn": "arn:aws:ecs:us-east-1:123456789:task/abc123",
-    "group": "service:payment-service",
-    "stoppedReason": "OutOfMemoryError",
-    "cluster": "platform-sentinel-cluster",
-    "lastStatus": "STOPPED"
-  }'
-
-
-# API URL — update after deployment
-aws ssm put-parameter \
-    --name "/platform-sentinel/api-url" \
-    --value "http://localhost:8080" \
-    --type String \
-    --region us-east-1
-
-# Bedrock model ID
-aws ssm put-parameter \
-    --name "/platform-sentinel/bedrock-model-id" \
-    --value "anthropic.claude-3-sonnet-20240229-v1:0" \
-    --type String \
-    --region us-east-1
-
-# Bedrock max tokens
-aws ssm put-parameter \
-    --name "/platform-sentinel/bedrock-max-tokens" \
-    --value "512" \
-    --type String \
-    --region us-east-1
-
-# Bedrock prompt
-aws ssm put-parameter \
-    --name "/platform-sentinel/bedrock-prompt" \
-    --value "You are a platform engineer assistant. Analyze these ECS task failure logs and explain in plain English what went wrong and why. Keep it short and actionable." \
-    --type String \
-    --region us-east-1
-
-
-
-# terminal 1 — start server
-cd ecs_task_watcher
-poetry run uvicorn ecs_task_watcher.main:app --reload --port 8080
-
-# terminal 2 — test with CLI
-cd cli
-export BASE_URL=http://localhost:8080
-poetry shell
-
-sentinel health
-sentinel incidents
-sentinel incidents --status open
-sentinel incidents --service-name payment-service
-sentinel inspect abc123
-sentinel resolve def456 --resolved-by "jane.doe" --notes "fixed missing env var"
-sentinel inspect def456
-sentinel services
-
+PlatformCortex/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       ├── reusable-ecs-deploy.yml
+│       ├── reusable-image-build.yml
+│       ├── reusable-python-build.yml
+│       ├── reusable-python-publish.yml
+│       ├── reusable-terraform-plan-deploy.yml
+│       └── terraform.yml
+├── cli/
+│   ├── _test/
+│   │   ├── __init__.py
+│   │   └── test_main.py
+│   ├── cortex_cli/
+│   │   ├── core/
+│   │   │   ├── __init__.py
+│   │   │   ├── errors.py
+│   │   │   └── logger.py
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   ├── helper.py
+│   │   └── main.py
+│   ├── poetry.lock
+│   ├── pyproject.toml
+│   └── README.md
+├── diagram/
+│   ├── architecture.drawio
+│   └── architecture.png
+├── ecs_task_watcher/
+│   ├── _test/
+│   │   ├── __init__.py
+│   │   └── test_main.py
+│   ├── core/
+│   │   ├── errors.py
+│   │   └── logger.py
+│   ├── data/
+│   │   └── seed_data.json
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── events.py
+│   │   ├── incident.py
+│   │   └── watcher.py
+│   ├── security/
+│   │   ├── __init__.py
+│   │   ├── dependencies.py
+│   │   └── jwt.py
+│   ├── __init__.py
+│   ├── analyzer.py
+│   ├── config.py
+│   ├── Dockerfile
+│   ├── incidents.py
+│   ├── logs.py
+│   ├── main.py
+│   ├── notifier.py
+│   ├── poetry.lock
+│   ├── pyproject.toml
+│   ├── README.md
+│   └── watcher.py
+├── packer/
+│   └── sentinel-ami.pkr.hcl
+├── scripts/
+│   └── seed_data.sh
+├── terraform/
+│   ├── modules/
+│   │   ├── alb/
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── api-gateway/
+│   │   │   ├── lambda/
+│   │   │   │   ├── authorizer.py
+│   │   │   │   └── requirements.txt
+│   │   │   ├── locals.tf
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── bedrock-ai/
+│   │   │   ├── scripts/
+│   │   │   │   └── verify_bedrock_access.sh
+│   │   │   ├── locals.tf
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── dynamodb-table/
+│   │   │   ├── scripts/
+│   │   │   │   └── smoke_test.sh
+│   │   │   ├── locals.tf
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── ec2/
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── ecs-cluster/
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── eventbridge/
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   ├── iam/
+│   │   │   ├── locals.tf
+│   │   │   ├── main.tf
+│   │   │   ├── output.tf
+│   │   │   └── variables.tf
+│   │   ├── sns/
+│   │   │   ├── main.tf
+│   │   │   ├── outputs.tf
+│   │   │   └── variables.tf
+│   │   └── vpc/
+│   │       ├── main.tf
+│   │       ├── outputs.tf
+│   │       └── variables.tf
+│   ├── main.tf
+│   ├── providers.tf
+│   ├── variables.tf
+│   └── versions.tf
+├── .gitignore
+├── CLAUDE.md
+├── DECISIONS.md
+└── README.md

@@ -1,16 +1,18 @@
 [tool.poetry]
-name = "platform-sentinel-cli"
+name = "platform-cortex-cli"
 version = "0.1.1"
-description = "CLI microservice for Platform Sentinel"
+description = "CLI microservice for Platform Cortex"
 authors = ["Aubre Body <bodyaubre@gmail.com>"]
 readme = "README.md"
-packages = [{include = "sentinel_cli"}]
+packages = [{include = "cortex_cli"}]
 
 [tool.poetry.dependencies]
 python = "^3.11"
 httpx = "^0.28.1"
 typer = "^0.25.0"
 rich = "^15.0.0"
+keyring = "^25.7.0"
+authlib = "^1.7.2"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^7.0"
@@ -24,7 +26,7 @@ line-length = 100
 line-length = 100
 
 [tool.poetry.scripts]
-sentinel = "sentinel_cli.main:app"
+cortex = "cortex_cli.main:app"
 
 [build-system]
 requires = ["poetry-core"]

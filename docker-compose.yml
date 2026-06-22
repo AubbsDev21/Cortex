@@ -1,0 +1,26 @@
+services:
+  cortex-api:
+    build:
+      context: ./ecs_task_watcher
+      dockerfile: Dockerfile
+    container_name: cortex-api
+    ports:
+      - "8080:8080"
+    networks:
+      - sentinel-net
+    environment:
+      - ENV=staging
+      - ANTHROPIC_SECRET_NAME=${ANTHROPIC_SECRET_NAME:-dev/anthropic}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - DYNAMODB_TABLE=${DYNAMODB_TABLE:-platform-sentinel-incidents}
+      - SNS_TOPIC_ARN=${SNS_TOPIC_ARN:-}
+      - JWT_SECRET_NAME=${JWT_SECRET_NAME:-dev/jwt-key}
+      - GITHUB_SECRET_NAME=${GITHUB_SECRET_NAME:-dev/github-oauth}
+
+networks:
+  sentinel-net:
+    name: sentinel-net
+    driver: bridge

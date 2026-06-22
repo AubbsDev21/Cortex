@@ -171,14 +171,15 @@ ENV=local   # skips SSM, uses local defaults for Bedrock config
 
 ### Running with Docker
 
-> **Anthropic API key required.** This service calls the Anthropic API for log analysis. Get your key at [console.anthropic.com](https://console.anthropic.com). Never pass it in plain text in production — mount it as a secret instead.
+> **Anthropic API key required.** The key is stored in AWS Secrets Manager. The app fetches it at runtime — never pass it as a plain env var in non-local environments.
 
-**Quick local run (env var):**
+**Quick local run (key from env var, `ENV=local`):**
 
 ```bash
 cd ecs_task_watcher
 docker build -t platform-cortex .
 docker run -p 8080:8080 \
+  -e ENV=local \
   -e ANTHROPIC_API_KEY=sk-ant-... \
   -e AWS_REGION=us-east-1 \
   -e DYNAMODB_TABLE_NAME=platform-cortex-incidents \
@@ -186,7 +187,10 @@ docker run -p 8080:8080 \
   platform-cortex
 ```
 
-**Recommended — mount as a Docker secret:**
+**Recommended — AWS Secrets Manager + Swarm network:**
+
+The app fetches the Anthropic key directly from Secrets Manager when `ENV` is not `local`.
+Run `mfa` first to export AWS session credentials into your shell.
 
 ```bash
 # Create the network and secret
